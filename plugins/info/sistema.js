@@ -64,7 +64,7 @@ export default {
         : null;
       const botJid = currentBotNum ? `${currentBotNum}@s.whatsapp.net` : null;
 
-      let currentBotName = config.botName || "YUTA OKOTSU";
+      let currentBotName = config.botName || "Nova";
       try {
         if (botJid && db && typeof db.getBot === "function") {
           const botData = db.getBot(botJid) || {};
@@ -74,11 +74,11 @@ export default {
             botData.label === 'MAIN';
 
           currentBotName = (esLabelAutomatico || !botData.label)
-            ? (config.botName || "YUTA OKOTSU")
+            ? (config.botName || "Nova")
             : botData.label;
         }
       } catch {
-        currentBotName = config.botName || "YUTA OKOTSU";
+        currentBotName = config.botName || "Nova";
       }
 
       currentBotName = currentBotName.toUpperCase();
@@ -129,7 +129,7 @@ export default {
       text += `  ✦ *Node.js:* ${nodeVersion}\n`;
       text += `  官 *PID:* ${process.pid}\n\n`;
 
-      text += `> 官 _Powered by DuarteXV | ${currentBotName} MD_ 官`;
+      text += `> 官 _Powered by Laboratorio de Ideas | ${currentBotName} MD_ 官`;
 
       await sock.sendMessage(from, { text }, { quoted: msg });
 

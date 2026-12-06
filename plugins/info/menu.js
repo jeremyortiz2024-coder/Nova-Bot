@@ -1,189 +1,35 @@
-import axios from "axios";
-import { prepareWAMessageMedia, generateWAMessageFromContent } from "@whiskeysockets/baileys";
-import { getPlugins } from "../../core/pluginLoader.js";
-import { db } from "../../database/db.js";
 import config from "../../config.js";
 
-let bannerCache = null
-let bannerCacheTime = 0
-let mediaCache = null
-let mediaCacheTime = 0
-let lastUsedUrl = null
-
-async function getBuffer(url) {
-  try {
-    const res = await axios({ method: "get", url, responseType: "arraybuffer" });
-    return Buffer.from(res.data);
-  } catch (e) {
-    throw new Error(`Error descargando imagen: ${e.message}`);
-  }
-}
-
-async function getBannerBuffer(url) {
-  if (bannerCache && lastUsedUrl === url && Date.now() - bannerCacheTime < 3600000) return bannerCache
-  bannerCache = await getBuffer(url)
-  bannerCacheTime = Date.now()
-  lastUsedUrl = url
-  return bannerCache
-}
-const catNombres = {
-  "info": "INFO",
-  "misc": "MISC",
-  "dl": "DL",
-  "grupos": "GROUP",
-  "owner": "OWNER",
-  "utils": "UTILS",
-  "stickers": "STICKERS",
-  "sockets": "SOCKETS",
-  "ia": "IA",
-  "economy": "ECONOMY",
-}
-
-const catDescripciones = {
-  "info": "ᶜᵒᵐᵃⁿᵈᵒˢ ᵈᵉ ⁱⁿᶠᵒʳᵐᵃᶜⁱᵒⁿ·",
-  "misc": "ᶜᵒᵐᵃⁿᵈᵒˢ ᵐⁱˢᶜ·",
-  "dl": "ᶜᵒᵐᵃⁿᵈᵒˢ ᵈᵉ ᵈᵉˢᶜᵃʳᵍᵃˢ·",
-  "grupos": "ᶜᵒᵐᵃⁿᵈᵒˢ ᵖᵃʳᵃ ᵍᵉˢᵗⁱᵒⁿᵃʳ ᵍʳᵘᵖᵒˢ·",
-  "owner": "ᶜᵒᵐᵃⁿᵈᵒˢ ᵈᵉ ᵒʷⁿᵉʳ·",
-  "utils": "ᶜᵒᵐᵃⁿᵈᵒˢ ᵘᵗⁱˡᵉˢ·",
-  "stickers": "ᶜᵒᵐᵃⁿᵈᵒˢ ᵖᵃʳᵃ ᵍᵉˢᵗⁱᵒⁿᵃʳ ˢᵗⁱᶜᵏᵉʳˢ·",
-  "sockets": "ᶜᵒᵐᵃⁿᵈᵒˢ ᵖᵃʳᵃ ˢᵘᵇᵇᵒᵗˢ·",
-  "ia": "ᶜᵒᵐᵃⁿᵈᵒˢ ᵈᵉ ⁱⁿᵗᵉˡⁱᵍᵉⁿᶜⁱᵃ ᵃʳᵗⁱᶠⁱᶜⁱᵃˡ·",
-  "economy": "ᶜᵒᵐᵃⁿᵈᵒˢ ᵈᵉ ᵉᶜᵒⁿᵒᵐⁱᵃ·",
-}
-
 export default {
-  name: ["menu", "help", "ayuda"],
-  description: "Muestra el menú del sistema.",
+  name: ["menu", "help", "comandos"],
+  description: "Muestra el menú principal de comandos de Nova",
   category: "info",
   ownerOnly: false,
 
-  async run({ sock, from, sender, senderNum, isGroup, groupName, usedPrefix, msg }) {
-    try {
-      const lugar = isGroup ? groupName : "Chat Privado";
+  async run({ sock, from, msg }) {
+    const senderJid = msg.key?.participant || msg.key?.remoteJid || from;
+    const senderNum = String(senderJid).split("@")[0].split(":")[0];
+    const userTag = senderNum ? "@" + senderNum : "@laboratorio de ideas";
+    const esSubBot = Boolean(sock?.user?.id && config?.sessionDir && !String(sock.user.id).includes(config.ownerNumber?.[0] || ""));
+    const tipoBot = esSubBot ? "SubBot" : "Bot Principal";
+    const sistemaOp = process.platform === "android" || process.env.TERMUX_VERSION ? "Android" : process.platform;
+    const urlBot = config?.url || config?.link || "";
+    const nombreBot = String(config?.botName || "Nova").replace(/^"+|"+$/g, "");
 
-      const currentBotNum = sock.user?.id ? sock.user.id.split('@')[0].split(':')[0].replace(/\D/g, '') : '';
-      const currentBotJid = currentBotNum ? `${currentBotNum}@s.whatsapp.net` : '';
+    let out = "*𝐇𝐨𝐥𝐚!* *@⁨laboratorio de ideas⁩* soy \"𝑵𝒐𝒗𝒂\"\n╭━━━━━━━━━━━━━━━━━━\n│ 𖠌 `ᴛɪᴘᴏ::` Bot Principal\n│ 𖠌 `sɪsᴛᴇᴍᴀ/ᴏᴘʀ::` Android\n│ 𖠌 `ᴜsᴇʀ::` @⁨laboratorio de ideas⁩\n│ 𖠌 `ᴜʀʟ::` \n╰━━━━━━━━━━━━━━━━━━\n\n𓆩◇𓆪 ⸙ SECTOR│ *MISC* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ ᵐⁱˢᶜ·\n> ⏤͟͟͞͞⊱🟣 *.anime* — Busca información o recomendaciones de anime.\n> ⏤͟͟͞͞⊱🟣 *.audiocanal* — Envía o gestiona un audio para canal.\n> ⏤͟͟͞͞⊱🟣 *.base64* — Codifica o decodifica texto en Base64.\n> ⏤͟͟͞͞⊱🟣 *.calc* — Resuelve operaciones y cálculos matemáticos.\n> ⏤͟͟͞͞⊱🟣 *.fact* — Envía un dato curioso o información aleatoria.\n> ⏤͟͟͞͞⊱🟣 *.fetch* — Consulta o descarga datos desde una URL.\n> ⏤͟͟͞͞⊱🟣 *.nave* — Muestra información o minijuego de nave.\n> ⏤͟͟͞͞⊱🟣 *.pvt* — Envía un mensaje o acción privada.\n> ⏤͟͟͞͞⊱🟣 *.reverse* — Invierte el orden de un texto.\n> ⏤͟͟͞͞⊱🟣 *.ship* — Calcula el porcentaje de compatibilidad entre dos personas.\n> ⏤͟͟͞͞⊱🟣 *.sudoku* — Inicia o juega un tablero de Sudoku.\n> ⏤͟͟͞͞⊱🟣 *.translate* — Traduce un texto a otro idioma.\n> ⏤͟͟͞͞⊱🟣 *.weather* — Consulta el clima actual de una ciudad.\n\n𓆩◇𓆪 ⸙ SECTOR│ *GROUP* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ ᵖᵃʳᵃ ᵍᵉˢᵗⁱᵒⁿᵃʳ ᵍʳᵘᵖᵒˢ·\n> ⏤͟͟͞͞⊱🟢 *.abrir* — Abre el chat para que todos los miembros envíen mensajes.\n> ⏤͟͟͞͞⊱🟢 *.antilink* — Activa o desactiva el bloqueo de enlaces en el chat.\n> ⏤͟͟͞͞⊱🟢 *.cerrar* — Cierra el chat para que solo los admins puedan escribir.\n> ⏤͟͟͞͞⊱🟢 *.del* — Elimina un mensaje del chat al que respondas.\n> ⏤͟͟͞͞⊱🟢 *.delprimary* — Elimina el bot o configuración primaria asignada.\n> ⏤͟͟͞͞⊱🟢 *.delwarn* — Elimina una advertencia acumulada de un usuario.\n> ⏤͟͟͞͞⊱🟢 *.demote* — Quita el rol de administrador a un miembro.\n> ⏤͟͟͞͞⊱🟢 *.desfijar* — Quita un mensaje fijado del chat.\n> ⏤͟͟͞͞⊱🟢 *.efimero* — Configura o consulta los mensajes efímeros del grupo.\n> ⏤͟͟͞͞⊱🟢 *.evento* — Crea, consulta o gestiona un evento en el grupo.\n> ⏤͟͟͞͞⊱🟢 *.fijar* — Fija un mensaje importante en el chat.\n> ⏤͟͟͞͞⊱🟢 *.join* — Une al bot a un grupo mediante un enlace de invitación.\n> ⏤͟͟͞͞⊱🟢 *.kick* — Expulsa a uno o varios usuarios del grupo.\n> ⏤͟͟͞͞⊱🟢 *.linkgc* — Obtiene el enlace de invitación del grupo actual.\n> ⏤͟͟͞͞⊱🟢 *.listwarn* — Muestra la lista de advertencias de los miembros.\n> ⏤͟͟͞͞⊱🟢 *.modoadmin* — Restringe el uso de comandos solo a administradores.\n> ⏤͟͟͞͞⊱🟢 *.promote* — Otorga permisos de administrador a un usuario.\n> ⏤͟͟͞͞⊱🟢 *.revokelink* — Restablece y anula el enlace de invitación anterior.\n> ⏤͟͟͞͞⊱🟢 *.salir* — Hace que el bot abandone el grupo actual.\n> ⏤͟͟͞͞⊱🟢 *.setprimary* — Establece la configuración o bot principal del grupo.\n> ⏤͟͟͞͞⊱🟢 *.tag* — Menciona a todos los miembros con un mensaje oculto.\n> ⏤͟͟͞͞⊱🟢 *.tagall* — Etiqueta a todos los participantes del grupo en una lista.\n> ⏤͟͟͞͞⊱🟢 *.warn* — Agrega una advertencia a un usuario por incumplir reglas.\n\n𓆩◇𓆪 ⸙ SECTOR│ *INFO* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ ᵈᵉ ⁱⁿᶠᵒʳᵐᵃᶜⁱᵒ́ⁿ·\n> ⏤͟͟͞͞⊱🟡 *.delgenero* — Borra el género registrado en tu perfil.\n> ⏤͟͟͞͞⊱🟡 *.divorciar* — Finaliza tu matrimonio o pareja registrada en el bot.\n> ⏤͟͟͞͞⊱🟡 *.info* — Muestra información general y versión del bot.\n> ⏤͟͟͞͞⊱🟡 *.marry* — Propone o registra matrimonio con otro usuario.\n> ⏤͟͟͞͞⊱🟡 *.menu* — Despliega el menú principal de comandos disponibles.\n> ⏤͟͟͞͞⊱🟡 *.owner* — Muestra el contacto y datos de los creadores del bot.\n> ⏤͟͟͞͞⊱🟡 *.perfil* — Consulta tu perfil, datos, nivel o estadísticas.\n> ⏤͟͟͞͞⊱🟡 *.runtime* — Indica cuánto tiempo lleva activo el bot sin reiniciarse.\n> ⏤͟͟͞͞⊱🟡 *.setgenero* — Guarda o actualiza tu género en el perfil.\n> ⏤͟͟͞͞⊱🟡 *.system* — Muestra el estado del sistema, memoria y entorno.\n\n𓆩◇𓆪 ⸙ SECTOR│ *OWNER* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ ᵈᵉ ᵒʷⁿᵉʳ·\n> ⏤͟͟͞͞⊱🔴 *.bc* — Difunde un mensaje masivo a chats o grupos.\n> ⏤͟͟͞͞⊱🔴 *.check* — Revisa valores, configuraciones o estados del sistema.\n> ⏤͟͟͞͞⊱🔴 *.chetar* — Otorga beneficios, recursos o mejoras de prueba/dueño.\n> ⏤͟͟͞͞⊱🔴 *.cleartmp* — Limpia archivos temporales para liberar espacio y memoria.\n> ⏤͟͟͞͞⊱🔴 *.eval* — Evalúa código JavaScript directamente (uso exclusivo dueño).\n> ⏤͟͟͞͞⊱🔴 *.pvtcanal* — Envía o configura publicaciones privadas en canal.\n> ⏤͟͟͞͞⊱🔴 *.r* — Ejecuta una recarga o acción rápida de dueño.\n> ⏤͟͟͞͞⊱🔴 *.randm* — Envía contenido aleatorio con formato personalizado.\n> ⏤͟͟͞͞⊱🔴 *.reload* — Recarga los plugins y comandos sin apagar todo.\n> ⏤͟͟͞͞⊱🔴 *.restart* — Reinicia el proceso del bot desde el chat.\n> ⏤͟͟͞͞⊱🔴 *.saveplugin* — Guarda o crea un archivo de plugin desde el chat.\n> ⏤͟͟͞͞⊱🔴 *.test* — Ejecuta pruebas internas o diagnósticos del bot.\n> ⏤͟͟͞͞⊱🔴 *.tono* — Ajusta o prueba configuraciones de tono o estilo.\n> ⏤͟͟͞͞⊱🔴 *.update* — Actualiza el bot o descarga cambios del repositorio.\n\n𓆩◇𓆪 ⸙ SECTOR│ *HERRAMIENTAS* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ·\n> ⏤͟͟͞͞⊱🟠 *.inspect* — Inspecciona detalles de enlaces, grupos, canales o mensajes.\n> ⏤͟͟͞͞⊱🟠 *.qr* — Genera un código QR a partir de un texto o enlace.\n> ⏤͟͟͞͞⊱🟠 *.whois* — Consulta información pública básica de un dominio o IP.\n\n𓆩◇𓆪 ⸙ SECTOR│ *UTILS* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ ᵘᵗⁱˡᵉˢ·\n> ⏤͟͟͞͞⊱🩷 *.adivinanza* — Lanza una adivinanza para jugar en el chat.\n> ⏤͟͟͞͞⊱🩷 *.autoresponder* — Configura respuestas automáticas a palabras o frases.\n> ⏤͟͟͞͞⊱🩷 *.cdn* — Sube o genera enlace en servidor/CDN compatible.\n> ⏤͟͟͞͞⊱🩷 *.contar* — Cuenta mensajes, palabras o actividad según la función.\n> ⏤͟͟͞͞⊱🩷 *.definir* — Busca la definición de una palabra o concepto.\n> ⏤͟͟͞͞⊱🩷 *.elige* — Elige una opción al azar entre varias alternativas.\n> ⏤͟͟͞͞⊱🩷 *.equipos* — Forma equipos aleatorios con los participantes.\n> ⏤͟͟͞͞⊱🩷 *.frase* — Envía una frase célebre, motivadora o aleatoria.\n> ⏤͟͟͞͞⊱🩷 *.google* — Realiza una búsqueda rápida en Google.\n> ⏤͟͟͞͞⊱🩷 *.hd* — Mejora la calidad o resolución de una imagen.\n> ⏤͟͟͞͞⊱🩷 *.hora* — Muestra la hora actual configurada.\n> ⏤͟͟͞͞⊱🩷 *.invertir* — Invierte texto o valores según el uso del comando.\n> ⏤͟͟͞͞⊱🩷 *.ip* — Consulta información de red de una dirección IP.\n> ⏤͟͟͞͞⊱🩷 *.mayus* — Convierte un texto a letras mayúsculas.\n> ⏤͟͟͞͞⊱🩷 *.pareja* — Empareja aleatoriamente a miembros del grupo.\n> ⏤͟͟͞͞⊱🩷 *.ping* — Mide la velocidad de respuesta y latencia del bot.\n> ⏤͟͟͞͞⊱🩷 *.reactcanal* — Envía una reacción a una publicación de canal.\n> ⏤͟͟͞͞⊱🩷 *.readviewonce* — Revela y reenvía contenido de ver una sola vez.\n> ⏤͟͟͞͞⊱🩷 *.report* — Envía un reporte o sugerencia a los administradores/dueño.\n> ⏤͟͟͞͞⊱🩷 *.ruleta* — Gira una ruleta para seleccionar o jugar.\n> ⏤͟͟͞͞⊱🩷 *.sorteo* — Realiza un sorteo entre participantes o opciones.\n> ⏤͟͟͞͞⊱🩷 *.spoiler* — Oculta un texto detrás de un formato de spoiler.\n> ⏤͟͟͞͞⊱🩷 *.toimg* — Convierte un sticker en imagen normal.\n> ⏤͟͟͞͞⊱🩷 *.top* — Genera un top divertido o ranking entre miembros.\n> ⏤͟͟͞͞⊱🩷 *.traducir* — Traduce un texto al idioma indicado.\n> ⏤͟͟͞͞⊱🩷 *.votacion* — Crea una encuesta o votación rápida en el chat.\n> ⏤͟͟͞͞⊱🩷 *.ytsearch* — Busca videos en YouTube según un término.\n\n𓆩◇𓆪 ⸙ SECTOR│ *DL* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ ᵈᵉ ᵈᵉˢᶜᵃʳᵍᵃˢ·\n> ⏤͟͟͞͞⊱🟤 *.facebook* — Descarga videos públicos de Facebook.\n> ⏤͟͟͞͞⊱🟤 *.instagram* — Descarga fotos, reels o videos de Instagram.\n> ⏤͟͟͞͞⊱🟤 *.mediafire* — Descarga archivos desde enlaces de MediaFire.\n> ⏤͟͟͞͞⊱🟤 *.mega* — Descarga archivos o enlaces compartidos de MEGA.\n> ⏤͟͟͞͞⊱🟤 *.pinterest* — Busca o descarga imágenes desde Pinterest.\n> ⏤͟͟͞͞⊱🟤 *.play* — Busca y envía música o video solicitado.\n> ⏤͟͟͞͞⊱🟤 *.play2* — Busca y descarga contenido multimedia o video/audio alternativo.\n> ⏤͟͟͞͞⊱🟤 *.reddit* — Descarga videos o multimedia de publicaciones de Reddit.\n> ⏤͟͟͞͞⊱🟤 *.scdl* — Descarga pistas o audio desde SoundCloud.\n> ⏤͟͟͞͞⊱🟤 *.scsearch* — Busca canciones o resultados en SoundCloud.\n> ⏤͟͟͞͞⊱🟤 *.tiktok* — Descarga videos de TikTok sin marca de agua (si aplica).\n> ⏤͟͟͞͞⊱🟤 *.y2mate* — Descarga audio o video desde enlaces de YouTube.\n\n𓆩◇𓆪 ⸙ SECTOR│ *ECONOMY* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ ᵈᵉ ᵉᶜᵒⁿᵒᵐⁱᵃ·\n> ⏤͟͟͞͞⊱🖤 *.baltop* — Muestra el ranking de usuarios con mayor saldo/monedas.\n> ⏤͟͟͞͞⊱🖤 *.buychar* — Compra o desbloquea un personaje disponible.\n> ⏤͟͟͞͞⊱🖤 *.comprar* — Adquiere un objeto o mejora disponible en la tienda.\n> ⏤͟͟͞͞⊱🖤 *.crimen* — Intenta ganar o perder monedas arriesgándote en un crimen.\n> ⏤͟͟͞͞⊱🖤 *.daily* — Reclama tu recompensa diaria de monedas o puntos.\n> ⏤͟͟͞͞⊱🖤 *.depositar* — Guarda dinero de tu mano al banco o depósito.\n> ⏤͟͟͞͞⊱🖤 *.donar* — Transfiere monedas o recursos a otro usuario.\n> ⏤͟͟͞͞⊱🖤 *.equipar* — Equipa un ítem o personaje de tu inventario.\n> ⏤͟͟͞͞⊱🖤 *.inventario* — Muestra los objetos y recursos que posees.\n> ⏤͟͟͞͞⊱🖤 *.mendigar* — Pide monedas y recibe una pequeña cantidad aleatoria.\n> ⏤͟͟͞͞⊱🖤 *.monthly* — Reclama tu recompensa mensual de economía.\n> ⏤͟͟͞͞⊱🖤 *.nivel* — Consulta tu nivel y experiencia acumulada.\n> ⏤͟͟͞͞⊱🖤 *.rob* — Intenta robar monedas a otro usuario del chat.\n> ⏤͟͟͞͞⊱🖤 *.rt* — Realiza una acción o recompensa en el sistema económico.\n> ⏤͟͟͞͞⊱🖤 *.saldo* — Consulta tu saldo actual disponible y en banco.\n> ⏤͟͟͞͞⊱🖤 *.tienda* — Muestra los artículos disponibles para comprar en la tienda.\n> ⏤͟͟͞͞⊱🖤 *.weekly* — Reclama tu recompensa semanal del sistema económico.\n> ⏤͟͟͞͞⊱🖤 *.work* — Trabaja para ganar monedas de forma segura.\n\n𓆩◇𓆪 ⸙ SECTOR│ *ANIME* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ·\n> ⏤͟͟͞͞⊱🤍 *.angry* — Envía una reacción anime de enojo o molestia.\n> ⏤͟͟͞͞⊱🤍 *.bath* — Envía una reacción anime tomando un baño.\n> ⏤͟͟͞͞⊱🤍 *.bite* — Envía una reacción anime mordiendo a alguien.\n> ⏤͟͟͞͞⊱🤍 *.bleh* — Envía una reacción anime sacando la lengua.\n> ⏤͟͟͞͞⊱🤍 *.blush* — Envía una reacción anime sonrojándose.\n> ⏤͟͟͞͞⊱🤍 *.bored* — Envía una reacción anime de aburrimiento.\n> ⏤͟͟͞͞⊱🤍 *.clap* — Envía una reacción anime aplaudiendo.\n> ⏤͟͟͞͞⊱🤍 *.coffee* — Envía una reacción anime tomando café.\n> ⏤͟͟͞͞⊱🤍 *.cry* — Envía una reacción anime llorando.\n> ⏤͟͟͞͞⊱🤍 *.cuddle* — Envía una reacción anime acurrucándose.\n> ⏤͟͟͞͞⊱🤍 *.dance* — Envía una reacción anime bailando.\n> ⏤͟͟͞͞⊱🤍 *.drunk* — Envía una reacción anime como ebrio o mareado.\n> ⏤͟͟͞͞⊱🤍 *.eat* — Envía una reacción anime comiendo.\n> ⏤͟͟͞͞⊱🤍 *.facepalm* — Envía una reacción anime tapándose la cara.\n> ⏤͟͟͞͞⊱🤍 *.happy* — Envía una reacción anime de alegría.\n> ⏤͟͟͞͞⊱🤍 *.hug* — Envía una reacción anime dando un abrazo.\n> ⏤͟͟͞͞⊱🤍 *.kill* — Envía una reacción anime de ataque/simulación.\n> ⏤͟͟͞͞⊱🤍 *.kiss* — Envía una reacción anime dando un beso.\n> ⏤͟͟͞͞⊱🤍 *.laugh* — Envía una reacción anime riéndose.\n> ⏤͟͟͞͞⊱🤍 *.lick* — Envía una reacción anime lamiendo.\n> ⏤͟͟͞͞⊱🤍 *.love* — Envía una reacción anime de amor o cariño.\n> ⏤͟͟͞͞⊱🤍 *.pat* — Envía una reacción anime acariciando la cabeza.\n> ⏤͟͟͞͞⊱🤍 *.poke* — Envía una reacción anime picando o tocando.\n> ⏤͟͟͞͞⊱🤍 *.pout* — Envía una reacción anime haciendo puchero.\n> ⏤͟͟͞͞⊱🤍 *.punch* — Envía una reacción anime dando un golpe.\n> ⏤͟͟͞͞⊱🤍 *.run* — Envía una reacción anime corriendo.\n> ⏤͟͟͞͞⊱🤍 *.sad* — Envía una reacción anime de tristeza.\n> ⏤͟͟͞͞⊱🤍 *.scared* — Envía una reacción anime asustado.\n> ⏤͟͟͞͞⊱🤍 *.shy* — Envía una reacción anime tímido.\n> ⏤͟͟͞͞⊱🤍 *.slap* — Envía una reacción anime dando una bofetada.\n> ⏤͟͟͞͞⊱🤍 *.sleep* — Envía una reacción anime durmiendo.\n> ⏤͟͟͞͞⊱🤍 *.smoke* — Envía una reacción anime fumando.\n> ⏤͟͟͞͞⊱🤍 *.think* — Envía una reacción anime pensando.\n\n𓆩◇𓆪 ⸙ SECTOR│ *SOCKETS* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ ᵖᵃʳᵃ ˢᵘᵇᵇᵒᵗˢ·\n> ⏤͟͟͞͞⊱🔸 *.bots* — Lista los subbots activos o conectados.\n> ⏤͟͟͞͞⊱🔸 *.code* — Genera código de vinculación para conectar un subbot.\n> ⏤͟͟͞͞⊱🔸 *.delbot* — Elimina o desconecta una sesión de subbot.\n> ⏤͟͟͞͞⊱🔸 *.self* — Cambia el modo propio o visibilidad del subbot.\n> ⏤͟͟͞͞⊱🔸 *.setbanner* — Cambia la imagen o banner del subbot.\n> ⏤͟͟͞͞⊱🔸 *.setname* — Cambia el nombre asignado al subbot.\n\n𓆩◇𓆪 ⸙ SECTOR│ *STICKERS* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ ᵖᵃʳᵃ ᵍᵉˢᵗⁱᵒⁿᵃʳ ˢᵗⁱᶜᵏᵉʳˢ·\n> ⏤͟͟͞͞⊱🟪 *.brat* — Crea un sticker estilo brat con el texto indicado.\n> ⏤͟͟͞͞⊱🟪 *.bratv* — Crea un sticker animado estilo brat con texto.\n> ⏤͟͟͞͞⊱🟪 *.delmeta* — Borra los metadatos personalizados de stickers.\n> ⏤͟͟͞͞⊱🟪 *.s* — Convierte una imagen, video o GIF en sticker.\n> ⏤͟͟͞͞⊱🟪 *.setmeta* — Configura el autor y paquete de tus stickers.\n> ⏤͟͟͞͞⊱🟪 *.wm* — Cambia la marca de agua (autor/pack) de un sticker.\n\n𓆩◇𓆪 ⸙ SECTOR│ *IA* ·°ᰍ.•\n✐꒷ ᶜᵒᵐᵃⁿᵈᵒˢ ᵈᵉ ⁱⁿᵗᵉˡⁱᵍᵉⁿᶜⁱᵃ ᵃʳᵗⁱᶠⁱᶜⁱᵃˡ·\n> ⏤͟͟͞͞⊱🩵 *.chatgpt* — Conversa o haz preguntas a la inteligencia artificial.\n> ⏤͟͟͞͞⊱🩵 *.cristina* — IA agresiva con Gemini, autoresponder al nombrarla y control on/off.\n> ⏤͟͟͞͞⊱🩵 *.géminis* — Consulta con Gemini usando la API y el autoresponder.\n> ⏤͟͟͞͞⊱🩵 *.ia* — Consulta rápida con asistente de inteligencia artificial.\n> ⏤͟͟͞͞⊱🩵 *.investigar* — Investiga y explica un tema a fondo con Gemini.\n> ⏤͟͟͞͞⊱🩵 *.nova* — Consulta o interacción directa con el asistente Nova.\n> ⏤͟͟͞͞⊱🩵 *.resumen* — Resume un texto largo en puntos clave.\n> ⏤͟͟͞͞⊱🩵 *.wiki* — Busca resúmenes o artículos en Wikipedia.\n\n╭━─━─━─━─━─━─━─━╮\n🪼 _Creadores\nJeremy: 584162725862\nAzrael: 584147054112_ │\n🔗 \n╰━─━─━─━─━─━─━─━╯\n"
+      .replace("*𝐇𝐨𝐥𝐚!* *@⁨laboratorio de ideas⁩* soy \"𝑵𝒐𝒗𝒂\"", "*𝐇𝐨𝐥𝐚!* " + userTag + " soy \"" + nombreBot + "\"")
+      .replace("│ 𖠌 `ᴛɪᴘᴏ::` Bot Principal", "│ 𖠌 `ᴛɪᴘᴏ::` " + tipoBot)
+      .replace("│ 𖠌 `sɪsᴛᴇᴍᴀ/ᴏᴘʀ::` Android", "│ 𖠌 `sɪsᴛᴇᴍᴀ/ᴏᴘʀ::` " + sistemaOp)
+      .replace("│ 𖠌 `ᴜsᴇʀ::` @⁨laboratorio de ideas⁩", "│ 𖠌 `ᴜsᴇʀ::` " + userTag)
+      .replace("│ 𖠌 `ᴜʀʟ::` ", "│ 𖠌 `ᴜʀʟ::` " + urlBot);
 
-      let botData = db.getBot(currentBotJid) || db.getBot('main');
-
-      const esLabelAutomatico = botData?.label?.startsWith('SUB_') || botData?.label === 'Subbot' || botData?.label === 'MAIN'
-      const nombreBot = (esLabelAutomatico || !botData?.label ? config.botName : botData.label).replace(/@\d+/g, '').trim();
-      const urlFoto = botData?.banner || "https://cdn.dix.lat/me/f5f104cd-9fb7-4d71-82bf-04bac49f8813.jpg";
-
-      const esVerdaderoMain = botData?.isMain === true || botData?.isMain === 1;
-      const tipoBot = esVerdaderoMain ? "Bot Principal" : "Subbot";
-
-      const linkMatch = "https://mancosyasociados.kesug.com";
-
-      const esOwnerOCoOwner = config.ownerNumber?.includes(senderNum) || config.coOwners?.includes(senderNum)
-
-      const plugins = getPlugins()
-      const categories = {}
-
-      const seen = new Set()
-      for (const [, plugin] of plugins) {
-        if (seen.has(plugin)) continue
-        seen.add(plugin)
-
-        const cat = plugin.category || "misc"
-        if (cat === "owner" && !esOwnerOCoOwner) continue
-
-        if (!categories[cat]) categories[cat] = new Set()
-        const names = Array.isArray(plugin.name) ? plugin.name : [plugin.name]
-
-        if (plugin.showAllNames) {
-          for (const n of names) categories[cat].add(n)
-        } else {
-          categories[cat].add(names[0])
-        }
-      }
-
-      let textoMenu = `*𝐇𝐨𝐥𝐚!* *@${senderNum}* soy "${nombreBot}"\n`;
-      textoMenu += `╭━━━━━━━━━━━━━━━━━━\n`;
-      textoMenu += `│ 𖠌 \`ᴛɪᴘᴏ::\` ${tipoBot}\n`;
-      textoMenu += `│ 𖠌 \`sɪsᴛᴇᴍᴀ/ᴏᴘʀ::\` Android\n`;
-      textoMenu += `│ 𖠌 \`ᴜsᴇʀ::\` @${senderNum}\n`;
-      textoMenu += `│ 𖠌 \`ᴜʀʟ::\` ${linkMatch}\n`;
-      textoMenu += `╰━━━━━━━━━━━━━━━━━━\n\n`;
-
-      for (const [cat, cmds] of Object.entries(categories)) {
-        const categoriaLimped = cat.toLowerCase().trim();
-        const nombreFormateado = catNombres[categoriaLimped] || categoriaLimped.toUpperCase();
-        const descripcion = catDescripciones[categoriaLimped] || "ᶜᵒᵐᵃⁿᵈᵒˢ·";
-
-        textoMenu += `𓆩◇𓆪 ⸙ SECTOR│ *${nombreFormateado}* ·°ᰍ.•\n`;
-        textoMenu += `✐꒷ ${descripcion}\n`;
-
-        for (const cmd of cmds) {
-          textoMenu += `> ⏤͟͟͞͞⊱🌀 *${usedPrefix}${cmd}*\n`;
-        }
-
-        textoMenu += `\n`;
-      }
-
-      textoMenu += `╭━─━─━─━─━─━─━─━╮\n`;
-      textoMenu += `🪼 _powᧉꭇᧉd ɓy DuarteXV_ │\n`;
-      textoMenu += `🔗 ${linkMatch}\n`;
-      textoMenu += `╰━─━─━─━─━─━─━─━╯`;
-
-      let imgBanner
-
-      if (mediaCache && lastUsedUrl === urlFoto && Date.now() - mediaCacheTime < 3600000) {
-        imgBanner = mediaCache
-      } else {
-        const bufferBanner = await getBannerBuffer(urlFoto)
-        const mediaBanner = await prepareWAMessageMedia(
-          { image: bufferBanner },
-          { upload: sock.waUploadToServer, mediaTypeOverride: "thumbnail-link" }
-        )
-        imgBanner = mediaBanner.imageMessage
-        mediaCache = imgBanner
-        mediaCacheTime = Date.now()
-      }
-
-      const getTs = (ts) => typeof ts === "object" ? Number(ts.low || ts) : Number(ts);
-
-      const content = {
-        extendedTextMessage: {
-          endCardTiles: [],
-          text: textoMenu,
-          matchedText: linkMatch,
-          canonicalUrl: linkMatch,
-          description: `Powered by DuarteXV | ${nombreBot}`,
-          title: nombreBot.toUpperCase(),
-          previewType: 0,
-          jpegThumbnail: imgBanner.jpegThumbnail,
-          thumbnailDirectPath: imgBanner.directPath,
-          thumbnailSha256: imgBanner.fileSha256,
-          thumbnailEncSha256: imgBanner.fileEncSha256,
-          mediaKey: imgBanner.mediaKey,
-          mediaKeyTimestamp: getTs(imgBanner.mediaKeyTimestamp),
-          thumbnailHeight: imgBanner.height || 1080,
-          thumbnailWidth: imgBanner.width || 1920,
-          inviteLinkGroupTypeV2: 0,
-          contextInfo: {
-            // 🔧 FIX LID: usar "sender" (ya resuelto por messageHandler.js,
-            // con fallback en vivo) en vez de reconstruir el JID a mano
-            // con "${senderNum}@s.whatsapp.net", que rompía cuando
-            // senderNum eran dígitos de un LID no resuelto.
-            mentionedJid: [sender],
-            isForwarded: true,
-            forwardingScore: 1,
-            forwardedNewsletterMessageInfo: {
-              newsletterJid: "120363420979328566@newsletter",
-              newsletterName: "⏤͟͟͞͞★꙲⃝͟𝐘𝐔𝐓𝐀 𝐎𝐊𝐊𝐎𝐓𝐒𝐔 │ 𝐂𝐇𝐀𝐍𝐍𝐄𝐋 ◌Ⳋ𝅄",
-              serverMessageId: -1
-            }
-          }
-        }
-      };
-
-      const waMsg = generateWAMessageFromContent(from, content, { userJid: sock.user?.id, quoted: msg })
-      await sock.relayMessage(from, waMsg.message, { messageId: waMsg.key.id })
-
-    } catch (error) {
-      console.error("Error crítico en el comando menu:", error);
-    }
+    await sock.sendMessage(
+      from,
+      {
+        text: out,
+        mentions: senderJid ? [senderJid] : []
+      },
+      { quoted: msg }
+    );
   }
 };

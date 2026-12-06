@@ -197,7 +197,7 @@ export async function createConnection({
       },
       printQRInTerminal: !useCode,
       logger: pino({ level: "silent" }),
-      browser: useCode ? ["Ubuntu", "Chrome", "20.0.04"] : ["YutaBot", "Chrome", "1.0.0"],
+      browser: useCode ? ["Ubuntu", "Chrome", "20.0.04"] : ["NovaBot", "Chrome", "1.0.0"],
       syncFullHistory: false,
       markOnlineOnConnect: false,
       generateHighQualityLinkPreview: true,

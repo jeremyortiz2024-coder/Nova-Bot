@@ -40,7 +40,7 @@ async function subirDix(buffer, filename, mimetype, temporal, ttl) {
     maxBodyLength: Infinity,
     maxContentLength: Infinity,
     headers: {
-      'User-Agent': 'Yuta-Bot/1.0'
+      'User-Agent': 'Nova-Bot/1.0'
     }
   })
 

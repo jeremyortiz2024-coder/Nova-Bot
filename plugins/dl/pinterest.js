@@ -60,7 +60,7 @@ export default {
           `💡 *Uso:*\n` +
           `  ✦ ${usedPrefix}pinterest goku\n` +
           `  ✦ ${usedPrefix}pin anime wallpaper\n\n` +
-          `⚔️ _Yuta Okotsu MD | DuarteXV_`
+          `⚔️ _Nova MD | Laboratorio de Ideas_`
       })
 
       await reply({
@@ -82,7 +82,7 @@ export default {
           text:
             `✨ ═══ 🫧 *PINTEREST* 🫧 ═══ ✨\n\n` +
             `❌ No se encontraron imágenes para *${text}*.\n\n` +
-            `⚔️ _Yuta Okotsu MD | DuarteXV_`
+            `⚔️ _Nova MD | Laboratorio de Ideas_`
         })
       }
 
@@ -97,7 +97,7 @@ export default {
         `✨ ═══ 🫧 *PINTEREST* 🫧 ═══ ✨\n\n` +
         `🔎 *Búsqueda:* ${text}\n` +
         `🖼️ *Imágenes:* ${total}\n\n` +
-        `⚔️ _Yuta Okotsu MD | DuarteXV_`
+        `⚔️ _Nova MD | Laboratorio de Ideas_`
 
       await sendAlbumMessage(sock, from, images, { caption, quoted: msg })
 
@@ -110,7 +110,7 @@ export default {
         text:
           `✨ ═══ 🫧 *PINTEREST* 🫧 ═══ ✨\n\n` +
           `❌ *Error:* ${error.message}\n\n` +
-          `⚔️ _Yuta Okotsu MD | DuarteXV_`
+          `⚔️ _Nova MD | Laboratorio de Ideas_`
       })
 
       console.error("Error en pinterest:", error)

@@ -1,20 +1,11 @@
-
-import 'dotenv/config'
 import axios from 'axios'
 import { prepareWAMessageMedia } from '@whiskeysockets/baileys'
 
-const API_URL = 'https://api.alyacore.xyz/dl/fastytmp3'
-const SEARCH_URL = 'https://api.alyacore.xyz/search/yt'
-const API_KEY = process.env.ALYACORE_API_KEY
-
-if (!API_KEY) {
-  throw new Error('Falta ALYACORE_API_KEY en el archivo .env')
-}
-
+const FRAME_ORIGIN = 'https://frame.y2meta-uk.com'
+const API_BASE = 'https://cnv.cx/v2'
 const LIMIT_MB = 80
-const LONG_AUDIO_SECONDS = 1800
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
 const ID_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/
-
 const MEDIA_OPTS = {
   options: {
     timeout: 0,
@@ -26,73 +17,245 @@ const MEDIA_OPTS = {
   mediaUploadTimeoutMs: 1000 * 60 * 60
 }
 
-const pedirDescarga = (url) => {
-  const p = axios.get(API_URL, {
-    params: { url, key: API_KEY },
-    timeout: 60000
-  }).then(r => r.data)
+function extraerJsonBalanceado(str, startIndex) {
+  let depth = 0
+  let inString = false
+  let escape = false
+  let start = -1
 
-  p.catch(() => {})
-  return p
+  for (let i = startIndex; i < str.length; i++) {
+    const ch = str[i]
+    if (escape) {
+      escape = false
+      continue
+    }
+    if (ch === '\\') {
+      escape = true
+      continue
+    }
+    if (ch === '"') {
+      inString = !inString
+      continue
+    }
+    if (inString) continue
+
+    if (ch === '{') {
+      if (depth === 0) start = i
+      depth++
+    } else if (ch === '}') {
+      depth--
+      if (depth === 0 && start !== -1) {
+        return str.slice(start, i + 1)
+      }
+    }
+  }
+  return null
 }
 
-const toSeconds = t =>
-  String(t || '').split(':').reduce(
-    (a, v) => a * 60 + (parseInt(v, 10) || 0),
-    0
-  )
-
-const toNumber = v =>
-  parseInt(String(v || '').replace(/\D/g, ''), 10) || 0
-
-async function buscarVideo(query, id) {
-  try {
-    const { data } = await axios.get(SEARCH_URL, {
-      params: { query: id || query, key: API_KEY },
-      timeout: 30000
-    })
-
-    const results =
-      data?.status && Array.isArray(data.result) ? data.result : []
-
-    const v = id
-      ? results.find(r => r.url?.includes(id))
-      : results[0]
-
-    if (!v) return null
-
-    return {
-      url: v.url,
-      title: v.title,
-      timestamp: v.duration,
-      seconds: toSeconds(v.duration),
-      views: toNumber(v.views),
-      thumbnail: v.banner,
-      author: { name: v.autor?.trim() }
-    }
-  } catch {
-    return null
+function parsearYtInitialData(html) {
+  const m = html.match(/var ytInitialData\s*=\s*(\{.+?\});<\/script>/s)
+  if (m?.[1]) {
+    try {
+      return JSON.parse(m[1])
+    } catch {}
   }
+
+  const markers = ['var ytInitialData =', 'window["ytInitialData"] =', 'ytInitialData =']
+  for (const marker of markers) {
+    const idx = html.indexOf(marker)
+    if (idx !== -1) {
+      const jsonStr = extraerJsonBalanceado(html, idx + marker.length)
+      if (jsonStr) {
+        try {
+          return JSON.parse(jsonStr)
+        } catch {}
+      }
+    }
+  }
+  return null
+}
+
+function recolectarVideosDesdeObjeto(root, limite = 6) {
+  const resultados = []
+  const vistos = new Set()
+  const stack = [root]
+
+  while (stack.length > 0 && resultados.length < limite) {
+    const curr = stack.pop()
+    if (!curr || typeof curr !== 'object') continue
+
+    if (Array.isArray(curr)) {
+      for (let i = curr.length - 1; i >= 0; i--) {
+        stack.push(curr[i])
+      }
+      continue
+    }
+
+    if (curr.videoRenderer && typeof curr.videoRenderer === 'object') {
+      const v = curr.videoRenderer
+      const id = v.videoId
+      const duracion = v.lengthText?.simpleText || v.lengthText?.runs?.[0]?.text || ''
+      if (id && !vistos.has(id)) {
+        vistos.add(id)
+        const titulo =
+          v.title?.runs?.map(r => r.text).join('').trim() ||
+          v.title?.simpleText ||
+          'Sin título'
+        const canal =
+          v.ownerText?.runs?.[0]?.text ||
+          v.longBylineText?.runs?.[0]?.text ||
+          v.shortBylineText?.runs?.[0]?.text ||
+          'Desconocido'
+        const vistas =
+          v.viewCountText?.simpleText ||
+          v.viewCountText?.runs?.map(r => r.text).join('').trim() ||
+          ''
+
+        resultados.push({
+          id,
+          titulo,
+          canal,
+          duracion: duracion || '--:--',
+          vistas,
+          url: `https://youtu.be/${id}`,
+          thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+        })
+        if (resultados.length >= limite) break
+      }
+    }
+
+    for (const key of Object.keys(curr)) {
+      if (key !== 'videoRenderer') {
+        stack.push(curr[key])
+      }
+    }
+  }
+
+  return resultados
+}
+
+async function obtenerKey(videoId) {
+  const res = await fetch(`${API_BASE}/sanity/key?id=${encodeURIComponent(videoId)}`, {
+    headers: {
+      'Origin': FRAME_ORIGIN,
+      'Referer': FRAME_ORIGIN + '/',
+      'Accept': '*/*',
+      'Content-Type': 'application/json',
+      'User-Agent': UA
+    }
+  })
+  if (!res.ok) throw new Error(`sanity/key respondió ${res.status}`)
+  const data = await res.json()
+  if (!data.key) throw new Error('sanity/key no devolvió key')
+  return data.key
+}
+
+async function obtenerAudio(videoId) {
+  const key = await obtenerKey(videoId)
+  const body = new URLSearchParams({
+    link: `https://youtu.be/${videoId}`,
+    format: 'mp3',
+    audioBitrate: '128',
+    videoQuality: '720',
+    filenameStyle: 'pretty',
+    vCodec: 'h264'
+  })
+
+  const res = await fetch(`${API_BASE}/converter`, {
+    method: 'POST',
+    headers: {
+      'Origin': FRAME_ORIGIN,
+      'Referer': FRAME_ORIGIN + '/',
+      'Accept': '*/*',
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'key': key,
+      'User-Agent': UA
+    },
+    body
+  })
+  if (!res.ok) throw new Error(`converter respondió ${res.status}`)
+
+  const data = await res.json()
+  if (!data.url) throw new Error('converter no devolvió url')
+  return { url: data.url, filename: data.filename || `${videoId}.mp3` }
+}
+
+async function descargarBuffer(url) {
+  const res = await axios.get(url, {
+    responseType: 'arraybuffer',
+    timeout: 0,
+    maxRedirects: 10,
+    maxContentLength: Infinity,
+    maxBodyLength: Infinity,
+    headers: {
+      'User-Agent': UA,
+      'Origin': FRAME_ORIGIN,
+      'Referer': FRAME_ORIGIN + '/',
+      'Accept': '*/*'
+    }
+  })
+  return Buffer.from(res.data)
+}
+
+async function buscarYouTube(query, limite = 6) {
+  const candidatos = [
+    `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&hl=es`,
+    `https://www.youtube.com/results?search_query=${encodeURIComponent(query + ' audio')}`
+  ]
+
+  for (const url of candidatos) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent': UA,
+          'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
+          'Cookie': 'CONSENT=YES+1; SOCS=CAI'
+        }
+      })
+      if (!res.ok) continue
+      const html = await res.text()
+      const data = parsearYtInitialData(html)
+      if (!data) continue
+
+      const resultados = recolectarVideosDesdeObjeto(data, limite)
+      if (resultados.length > 0) return resultados
+    } catch {}
+  }
+
+  return []
+}
+
+async function buscarCandidatos(query, idDirecto) {
+  const results = await buscarYouTube(idDirecto || query, 6)
+  if (idDirecto) {
+    const directo = results.find(r => r.id === idDirecto)
+    const baseDirecto = directo || {
+      id: idDirecto,
+      titulo: 'Sin título',
+      canal: 'YouTube',
+      duracion: 'No disponible',
+      vistas: 'No disponible',
+      url: `https://youtu.be/${idDirecto}`,
+      thumb: `https://i.ytimg.com/vi/${idDirecto}/hqdefault.jpg`
+    }
+    const extras = results.filter(r => r.id !== idDirecto)
+    return [baseDirecto, ...extras]
+  }
+  return results
 }
 
 async function buildLinkPreview(sock, imagen, title, description, url) {
   try {
     const { imageMessage } = await prepareWAMessageMedia(
       { image: { url: imagen } },
-      {
-        upload: sock.waUploadToServer,
-        mediaTypeOverride: 'thumbnail-link'
-      }
+      { upload: sock.waUploadToServer, mediaTypeOverride: 'thumbnail-link' }
     )
-
     return {
       'canonical-url': url,
       'matched-text': url,
       title,
       description,
-      jpegThumbnail: imageMessage?.jpegThumbnail
-        ? Buffer.from(imageMessage.jpegThumbnail)
-        : undefined,
+      jpegThumbnail: imageMessage?.jpegThumbnail ? Buffer.from(imageMessage.jpegThumbnail) : undefined,
       highQualityThumbnail: imageMessage || undefined
     }
   } catch {
@@ -100,72 +263,56 @@ async function buildLinkPreview(sock, imagen, title, description, url) {
   }
 }
 
-const getSize = async url => {
-  try {
-    const head = await axios.head(url, {
-      timeout: 4000,
-      maxRedirects: 5
-    })
-
-    return Number(head.headers['content-length']) || 0
-  } catch {
-    return 0
-  }
-}
-
 const cleanFileName = name =>
-  String(name)
-    .replace(/[\\/:*?"<>|]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 100) || 'audio'
-
-function formatViews(views) {
-  if (!views) return 'No disponible'
-  if (views >= 1_000_000_000) return `${(views / 1_000_000_000).toFixed(1)}B`
-  if (views >= 1_000_000) return `${(views / 1_000_000).toFixed(1)}M`
-  if (views >= 1_000) return `${(views / 1_000).toFixed(1)}k`
-  return views.toString()
-}
+  String(name).replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 100) || 'audio'
 
 export default {
   name: 'play',
-  description: 'Descarga música de YouTube',
+  description: 'Descarga audio de YouTube usando el motor de y2mate',
   category: 'dl',
   ownerOnly: false,
 
   async run({ sock, from, msg, react, reply, text, args }) {
     try {
-      const query = (text || args.join(' ')).trim()
-
+      const query = (text || (Array.isArray(args) ? args.join(' ') : '')).trim()
       if (!query) {
         return reply({ text: '⛧ escribe el nombre o link del video' })
       }
 
       await react('🎧')
 
-      const id = query.match(ID_RE)?.[1]
-      const urlDirecta = id ? `https://youtu.be/${id}` : null
-
-      let descarga = urlDirecta ? pedirDescarga(urlDirecta) : null
-
-      const info = await buscarVideo(query, id)
-
-      if (!info && !urlDirecta) {
+      const idDirecto = query.match(ID_RE)?.[1]
+      const candidatos = await buscarCandidatos(query, idDirecto)
+      if (!candidatos.length) {
         await react('❌')
         return reply({ text: '⛧ no encontré resultados' })
       }
 
-      const url = info?.url || urlDirecta
-      const title = info?.title || 'Sin título'
-      const duration = info?.timestamp || 'No disponible'
-      const vistas = formatViews(info?.views)
+      let elegido = null
+      let resDl = null
+      let ultimoError = null
 
-      const thumbnail =
-        info?.thumbnail ||
-        `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
+      for (const cand of candidatos) {
+        try {
+          resDl = await obtenerAudio(cand.id)
+          if (resDl?.url) {
+            elegido = cand
+            break
+          }
+        } catch (err) {
+          ultimoError = err
+        }
+      }
 
-      descarga ??= pedirDescarga(url)
+      if (!elegido || !resDl?.url) {
+        throw ultimoError || new Error('no se obtuvo el link de audio')
+      }
+
+      const title = elegido.titulo || 'Sin título'
+      const duration = elegido.duracion || 'No disponible'
+      const vistas = elegido.vistas || 'No disponible'
+      const thumbnail = elegido.thumb || `https://i.ytimg.com/vi/${elegido.id}/hqdefault.jpg`
+      const url = elegido.url || `https://youtu.be/${elegido.id}`
 
       const captionText =
         `⛧ ${title}\n\n` +
@@ -173,67 +320,27 @@ export default {
         `⛧ duración › ${duration}\n` +
         `⛧ link › ${url}`
 
-      const linkPreview = await buildLinkPreview(
-        sock,
-        thumbnail,
-        title,
-        info?.author?.name || 'YouTube',
-        url
-      )
+      const linkPreview = await buildLinkPreview(sock, thumbnail, title, elegido.canal || 'YouTube', url)
+      await sock.sendMessage(from, { text: captionText, linkPreview }, { quoted: msg })
 
-      await sock.sendMessage(
-        from,
-        { text: captionText, linkPreview },
-        { quoted: msg }
-      )
+      const fileName = `${cleanFileName(title !== 'Sin título' ? title : (resDl.filename || elegido.id).replace(/\.mp3$/i, ''))}.mp3`
+      const buffer = await descargarBuffer(resDl.url)
+      const sizeMB = buffer.length / 1024 / 1024
 
-      const resDl = await descarga.catch(() => null)
-
-      const dl =
-        resDl?.data?.dl ||
-        resDl?.data?.url ||
-        resDl?.result?.url ||
-        resDl?.url
-
-      if (!dl) {
-        await react('❌')
-        return reply({
-          text: '⛧ error: la API no dio un link de audio'
-        })
-      }
-
-      const fileName =
-        `${cleanFileName(resDl?.data?.title || title)}.mp3`
-
-      const size = await getSize(dl)
-      const sizeMB = size / 1024 / 1024
-
-      const asDocument = size
-        ? sizeMB >= LIMIT_MB
-        : (info?.seconds || 0) > LONG_AUDIO_SECONDS
-
-      if (asDocument) {
-        await sock.sendMessage(
-          from,
-          {
-            document: { url: dl },
-            mimetype: 'audio/mpeg',
-            fileName,
-            caption: '⛧ audio enviado como documento por peso'
-          },
-          { quoted: msg, ...MEDIA_OPTS }
-        )
+      if (sizeMB >= LIMIT_MB) {
+        await sock.sendMessage(from, {
+          document: buffer,
+          mimetype: 'audio/mpeg',
+          fileName,
+          caption: '⛧ audio enviado como documento por peso'
+        }, { quoted: msg, ...MEDIA_OPTS })
       } else {
-        await sock.sendMessage(
-          from,
-          {
-            audio: { url: dl },
-            mimetype: 'audio/mpeg',
-            fileName,
-            ptt: false
-          },
-          { quoted: msg, ...MEDIA_OPTS }
-        )
+        await sock.sendMessage(from, {
+          audio: buffer,
+          mimetype: 'audio/mpeg',
+          fileName,
+          ptt: false
+        }, { quoted: msg, ...MEDIA_OPTS })
       }
 
       await react('✅')

@@ -3,3 +3,5 @@ sessions/
 tmp/
 database/*.sqlite*
 .env
+*.bak
+*.nova.bak

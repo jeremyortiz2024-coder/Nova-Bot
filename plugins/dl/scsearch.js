@@ -66,7 +66,7 @@ export default {
       })
 
       txt += `💡 Descarga con *${usedPrefix}scdl <url>*\n`
-      txt += `⚔️ _Yuta Okotsu MD | DuarteXV_`
+      txt += `⚔️ _Nova MD | Laboratorio de Ideas_`
 
       await reply({ text: txt })
       await react('✅')

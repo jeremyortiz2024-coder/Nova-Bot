@@ -1,76 +1,166 @@
-
-import 'dotenv/config'
 import axios from 'axios'
 import yts from 'yt-search'
 
-const API_KEY = process.env.ALYACORE_API_KEY
-
-if (!API_KEY) {
-  throw new Error('Falta ALYACORE_API_KEY en el archivo .env')
-}
-
 const LIMIT_MB = 80
 const LONG_VIDEO_SECONDS = 1200
-const ID_RE = /(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/
+const ID_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/)|[?&]v=)([\w-]{11})/
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+const FRAME_ORIGIN = 'https://frame.y2meta-uk.com'
+const API_BASE = 'https://cnv.cx/v2'
 
-const APIS = [
-  {
-    name: 'alyacore',
-    endpoint: 'https://api.alyacore.xyz/dl/ytmp4v2',
-    apikey: API_KEY,
-    tries: 2,
+const cleanFileName = name =>
+  String(name || 'video')
+    .replace(/\.(mp4|mkv|webm|mov|avi)$/i, '')
+    .replace(/[\\/:*?"<>|]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100) || 'video'
+
+const getVideoId = input => {
+  const raw = String(input || '').trim()
+  if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) return raw
+  return raw.match(ID_RE)?.[1] || null
+}
+
+async function downloadBufferFromUrl(mediaUrl) {
+  const res = await axios.get(mediaUrl, {
+    responseType: 'arraybuffer',
     timeout: 60000,
-    parse: data =>
-      data?.status && data?.data?.dl
-        ? { url: data.data.dl, title: data.data.title }
-        : null
-  }
-]
-
-const fetchData = async url => {
-  for (const api of APIS) {
-    for (let i = 0; i < api.tries; i++) {
-      try {
-        const { data } = await axios.get(api.endpoint, {
-          params: { url, apikey: api.apikey },
-          timeout: api.timeout
-        })
-
-        const media = api.parse(data)
-        if (media?.url) return media
-
-      } catch (e) {
-        console.error(
-          `[play2] ${api.name} falló (${i + 1}/${api.tries}):`,
-          e.message
-        )
-      }
+    maxRedirects: 10,
+    maxContentLength: Infinity,
+    maxBodyLength: Infinity,
+    headers: {
+      'User-Agent': UA,
+      'Referer': `${FRAME_ORIGIN}/`,
+      'Origin': FRAME_ORIGIN,
+      'Accept': '*/*'
     }
+  })
+  const buf = Buffer.from(res.data)
+  if (!buf.length || buf.length < 1024) {
+    throw new Error('El archivo descargado está vacío o incompleto')
+  }
+  return buf
+}
+
+async function tryNovaCnv(url) {
+  const videoId = getVideoId(url)
+  if (!videoId) throw new Error('No se pudo extraer el ID del video')
+
+  const keyRes = await axios.get(`${API_BASE}/sanity/key`, {
+    params: { id: videoId },
+    timeout: 15000,
+    headers: {
+      Origin: FRAME_ORIGIN,
+      Referer: `${FRAME_ORIGIN}/`,
+      Accept: '*/*',
+      'Content-Type': 'application/json',
+      'User-Agent': UA
+    }
+  })
+
+  const key = keyRes?.data?.key
+  if (!key) throw new Error('cnv sanity/key no devolvió key')
+
+  const body = new URLSearchParams({
+    link: `https://youtu.be/${videoId}`,
+    format: 'mp4',
+    audioBitrate: '128',
+    videoQuality: '720',
+    filenameStyle: 'pretty',
+    vCodec: 'h264'
+  })
+
+  const convRes = await axios.post(`${API_BASE}/converter`, body.toString(), {
+    timeout: 25000,
+    headers: {
+      Origin: FRAME_ORIGIN,
+      Referer: `${FRAME_ORIGIN}/`,
+      Accept: '*/*',
+      'Content-Type': 'application/x-www-form-urlencoded',
+      key,
+      'User-Agent': UA
+    }
+  })
+
+  const convData = convRes?.data
+  if (!convData?.url) throw new Error('cnv converter no devolvió url de video')
+
+  const buffer = await downloadBufferFromUrl(convData.url)
+  return {
+    url: convData.url,
+    buffer,
+    title: convData?.filename?.replace(/\.mp4$/i, '') || null,
+    quality: convData?.quality || '720p'
+  }
+}
+
+async function tryBackupApis(url) {
+  const encoded = encodeURIComponent(url)
+  const endpoints = [
+    `https://api.vreden.my.id/api/ytmp4?url=${encoded}`,
+    `https://api.siputzx.my.id/api/d/ytmp4?url=${encoded}`,
+    `https://delirius-apiofc.vercel.app/download/ytmp4?url=${encoded}`
+  ]
+
+  for (const endpoint of endpoints) {
+    try {
+      const { data: json } = await axios.get(endpoint, {
+        timeout: 20000,
+        headers: {
+          accept: 'application/json, */*',
+          'User-Agent': UA
+        }
+      })
+
+      const dlUrl =
+        json?.data?.url ||
+        json?.data?.dl_url ||
+        json?.data?.download ||
+        json?.result?.url ||
+        json?.result?.dl_url ||
+        json?.url ||
+        null
+
+      if (!dlUrl || typeof dlUrl !== 'string' || !/^https?:\/\//i.test(dlUrl)) continue
+
+      const buffer = await downloadBufferFromUrl(dlUrl)
+      return {
+        url: dlUrl,
+        buffer,
+        title: json?.data?.title || json?.result?.title || json?.title || null,
+        quality: json?.data?.quality || json?.result?.quality || '720p'
+      }
+    } catch {}
   }
 
   return null
 }
 
-// Un solo HEAD con límite corto: si no responde rápido, se sigue sin peso
-const getSize = async url => {
+async function fetchVideoPayload(url) {
+  let picked = null
+  let novaErr = null
+
   try {
-    const head = await axios.head(url, {
-      timeout: 4000,
-      maxRedirects: 5
-    })
-
-    return Number(head.headers['content-length']) || 0
-  } catch {
-    return 0
+    picked = await tryNovaCnv(url)
+  } catch (err) {
+    novaErr = err
   }
-}
 
-const cleanFileName = name =>
-  String(name)
-    .replace(/[\\/:*?"<>|]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 100) || 'video'
+  if (!picked?.buffer?.length) {
+    const backup = await tryBackupApis(url)
+    if (backup?.buffer?.length) {
+      picked = backup
+    } else {
+      const detalleNova = novaErr?.response?.status
+        ? `HTTP ${novaErr.response.status}`
+        : (novaErr?.message || 'sin respuesta')
+      throw new Error(`No se pudo descargar el video (fuente principal: ${detalleNova}; respaldos sin stream)`)
+    }
+  }
+
+  return picked
+}
 
 export default {
   name: ['play2'],
@@ -86,60 +176,66 @@ export default {
 
       await react('🔍')
 
-      const id = text.match(ID_RE)?.[1]
-
+      const id = getVideoId(text)
       const info = id
         ? await yts({ videoId: id }).catch(() => null)
-        : (await yts(text)).videos[0]
+        : (await yts(text).catch(() => null))?.videos?.[0]
 
-      if (!info && !id) {
+      const targetUrl = info?.url || (/^https?:\/\//i.test(text.trim()) ? text.trim() : null)
+      if (!targetUrl && !id) {
+        await react('❌')
         return reply({ text: '❌ Sin resultados' })
       }
 
-      const data = await fetchData(info?.url ?? text)
+      const resolvedUrl = targetUrl || `https://youtu.be/${id}`
+      const payload = await fetchVideoPayload(resolvedUrl)
 
-      if (!data) {
-        await react('❌')
-        return reply({ text: '❌ Error API' })
-      }
-
-      const mp4 = data.url
-      const title = data.title || info?.title || 'video'
-
-      const size = await getSize(mp4)
-      const sizeMB = size / 1024 / 1024
-      const sizeLabel = size ? ` ( ${sizeMB.toFixed(2)} MB )` : ''
+      const title = payload.title || info?.title || 'video'
+      const quality = payload.quality || '720p'
+      const sizeMB = payload.buffer.length / (1024 * 1024)
+      const sizeLabel = ` (${sizeMB.toFixed(2)} MB · ${quality})`
       const caption = `> ${title}${sizeLabel}`
-
-      const asDocument = size
-        ? sizeMB >= LIMIT_MB
-        : (info?.seconds || 0) > LONG_VIDEO_SECONDS
+      const fileName = `${cleanFileName(title)}.mp4`
+      const asDocument = sizeMB >= LIMIT_MB || (info?.seconds || 0) > LONG_VIDEO_SECONDS
 
       if (asDocument) {
         await sock.sendMessage(
           from,
           {
-            document: { url: mp4 },
+            document: payload.buffer,
             mimetype: 'video/mp4',
-            fileName: `${cleanFileName(title)}.mp4`,
+            fileName,
             caption
           },
           { quoted: msg }
         )
       } else {
-        await sock.sendMessage(
-          from,
-          {
-            video: { url: mp4 },
-            mimetype: 'video/mp4',
-            caption
-          },
-          { quoted: msg }
-        )
+        try {
+          await sock.sendMessage(
+            from,
+            {
+              video: payload.buffer,
+              mimetype: 'video/mp4',
+              fileName,
+              caption
+            },
+            { quoted: msg }
+          )
+        } catch {
+          await sock.sendMessage(
+            from,
+            {
+              document: payload.buffer,
+              mimetype: 'video/mp4',
+              fileName,
+              caption
+            },
+            { quoted: msg }
+          )
+        }
       }
 
       await react('✅')
-
     } catch (error) {
       await react('❌')
       await reply({ text: `❌ Error: ${error.message}` })

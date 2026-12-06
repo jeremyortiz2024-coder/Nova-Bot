@@ -12,7 +12,7 @@ export const PERSONAJES = {
     imagen: "https://cdn.dix.lat/me/f6ww_20260829-c91x-faxf-c0e1.jpg"
   },
   yuta: {
-    nombre: "Yuta Okkotsu",
+    nombre: "Nova Okkotsu",
     generacion: "new_gen",
     precio: 150000,
     imagen: "https://cdn.dix.lat/me/icq7_20260829-c91x-u7r7-bb6c.jpg"

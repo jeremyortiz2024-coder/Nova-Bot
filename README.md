@@ -1,6 +1,6 @@
-# Yuta Okotsu Bot 🌿
+# Nova 🌿
 <p align="center">
-<img src="./database/ed.gif" width="75%" alt="Yuta Okotsu Bot">
+<img src="./database/ed.gif" width="75%" alt="Nova">
 </p>
 
 > Bot de WhatsApp estético, funcional y modular, desarrollado con **Baileys**, usando **SQLite** y una arquitectura limpia para bots principales, subbots y plugins.
@@ -13,19 +13,19 @@
 </p>
 
 <p align="center">
-<a href="https://github.com/DuarteXV/Yuta-Okotsu-Bot-MD">
-<img src="https://img.shields.io/badge/Repositorio-Yuta%20Okotsu%20Bot-7c3aed?style=for-the-badge&logo=github&logoColor=white" alt="Repositorio">
+<a href="/Nova-Okotsu-Bot-MD">
+<img src="https://img.shields.io/badge/Repositorio-Nova%20Okotsu%20Bot-7c3aed?style=for-the-badge&logo=github&logoColor=white" alt="Repositorio">
 </a>
 </p>
 
 > [!NOTE]
-> **Yuta Okkotsu Bot MD** está pensado para ofrecer una experiencia limpia, modular y fácil de usar en WhatsApp. El proyecto se mantiene en evolución constante para mejorar funciones, estabilidad y compatibilidad.
+> **Nova MD** está pensado para ofrecer una experiencia limpia, modular y fácil de usar en WhatsApp. El proyecto se mantiene en evolución constante para mejorar funciones, estabilidad y compatibilidad.
 
 ---
 
 ## 🌱 Descripción
 
-**Yuta Okkotsu Bot MD** es un bot de WhatsApp basado en `baileys`, creado con una estructura modular para manejar comandos, subbots, sesiones, base de datos y funciones multimedia de forma organizada.
+**Nova MD** es un bot de WhatsApp basado en `baileys`, creado con una estructura modular para manejar comandos, subbots, sesiones, base de datos y funciones multimedia de forma organizada.
 
 Su diseño está orientado a mantener el código limpio, facilitar la expansión del proyecto y permitir que otros usuarios puedan vincular sus propios números como subbots.
 
@@ -62,10 +62,10 @@ apt update && apt upgrade -y
 apt install git nodejs ffmpeg build-essential -y
 ```
 ```bash
-git clone https://github.com/DuarteXV/Yuta-Okkotsu-Bot-MD.git Yuta
+git clone  Nova
 ```
 ```bash
-cd Yuta
+cd Nova
 ```
 ```bash
 npm i
@@ -89,7 +89,7 @@ pkg update && pkg upgrade -y
 pkg install -y nodejs-lts git python clang make pkg-config libvips ffmpeg libwebp
 ```
 ```bash
-git clone https://github.com/DuarteXV/Yuta-Okkotsu-Bot-MD.git Yuta && cd Yuta
+git clone  Nova && cd Nova
 ```
 ```bash
 export GYP_DEFINES="android_ndk_path=''"
@@ -176,7 +176,7 @@ pm2 logs
 ## 🌳 Estructura del proyecto
 
 ```txt
-Yuta-Okotsu-Bot-MD/
+Nova-Okotsu-Bot-MD/
 ├── core/
 ├── database/
 ├── plugins/
@@ -190,7 +190,7 @@ Yuta-Okotsu-Bot-MD/
 
 ## 🐢 Sistema de Subbots
 
-Yuta Okkotsu cuenta con soporte para **subbots**, permitiendo que otros usuarios vinculen sus propios números y usen el sistema de forma independiente.
+Nova Okkotsu cuenta con soporte para **subbots**, permitiendo que otros usuarios vinculen sus propios números y usen el sistema de forma independiente.
 
 ---
 
@@ -222,7 +222,7 @@ Parte de las funciones multimedia y de descarga del bot se apoyan en servicios e
 
 ## 🌲 Colaboradores
 
-Personas que han aportado código, ideas y soporte al desarrollo de **Yuta Okkotsu Bot MD**:
+Personas que han aportado código, ideas y soporte al desarrollo de **Nova MD**:
 
 <table align="center">
 <tr>
@@ -233,9 +233,9 @@ Personas que han aportado código, ideas y soporte al desarrollo de **Yuta Okkot
 </a>
 </td>
 <td align="center">
-<a href="https://github.com/DuarteXV">
-<img src="https://github.com/DuarteXV.png?size=120" width="110px" alt="DuarteXV"><br>
-<sub><b>DuarteXV</b></sub>
+<a href="">
+<img src=".png?size=120" width="110px" alt="Laboratorio de Ideas"><br>
+<sub><b>Laboratorio de Ideas</b></sub>
 </a>
 </td>
 <td align="center">
@@ -256,17 +256,17 @@ Personas que han aportado código, ideas y soporte al desarrollo de **Yuta Okkot
 > Este proyecto **no está afiliado a WhatsApp ni a Meta**.  
 > Es un bot independiente desarrollado con **Baileys**.
 
-🌱 La temática visual está inspirada en **Jujutsu Kaisen** y el personaje **Yuta Okkotsu**.
+🌱 La temática visual está inspirada en **Jujutsu Kaisen** y el personaje **Nova Okkotsu**.
 
 ---
 
 <p align="center">
-<a href="https://github.com/DuarteXV">
-<img src="https://img.shields.io/badge/Powered%20by-DuarteXV-7c3aed?style=for-the-badge&logo=github&logoColor=white" alt="Powered by DuarteXV">
+<a href="">
+<img src="https://img.shields.io/badge/Powered%20by-Laboratorio de Ideas-7c3aed?style=for-the-badge&logo=github&logoColor=white" alt="Powered by Laboratorio de Ideas">
 </a>
 </p>
 <p align="center">
-<a href="https://github.com/DuarteXV">
-<img src="https://github.com/DuarteXV.png?size=130" width="130px">
+<a href="">
+<img src=".png?size=130" width="130px">
 </a>
 </p>

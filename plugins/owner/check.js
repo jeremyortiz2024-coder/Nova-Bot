@@ -90,7 +90,7 @@ export default {
     const nodeModulesExiste = fs.existsSync(path.join(root, 'node_modules'))
 
     // ─── RESPUESTA ───────────────────────────────────────
-    let text = `✨ ═══ 🫧 *YUTA OKOTSU* 🫧 ═══ ✨\n`
+    let text = `✨ ═══ 🫧 *Nova* 🫧 ═══ ✨\n`
     text += `🔍 _Verificación del Sistema_\n\n`
 
     text += `🔧 ─── ❖ *HERRAMIENTAS* ❖ ─── 🔧\n`
@@ -120,7 +120,7 @@ export default {
     text += '\n'
 
     text += `_${hora} • ${fecha}_\n`
-    text += `⚔️ _Yuta Okotsu MD | DuarteXV_`
+    text += `⚔️ _Nova MD | Laboratorio de Ideas_`
 
     await reply({ text })
   }

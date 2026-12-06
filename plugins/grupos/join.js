@@ -28,7 +28,7 @@ export default {
         text:
           `✅ *Bot unido al grupo*\n\n` +
           `🔗 *Link:* ${text.trim()}\n\n` +
-          `⚔️ _Yuta Okotsu MD | DuarteXV_`
+          `⚔️ _Nova MD | Laboratorio de Ideas_`
       })
     } catch (e) {
       await react('❌')

@@ -5,7 +5,7 @@ const COOLDOWN = 60 * 60 * 1000 // 1 hora en ms
 const TRABAJOS = [
   { texto: '⚔️ Exterminaste una maldición de grado 2', base: 150 },
   { texto: '🩸 Completaste una misión de grado 3', base: 100 },
-  { texto: '📜 Entregaste un informe al Jujutsu Tech', base: 80 },
+  { texto: '📜 Entregaste un informe de campo', base: 80 },
   { texto: '🗡️ Sobreviviste a un dominio expandido', base: 200 },
   { texto: '🏯 Patrullaste el perímetro de la escuela', base: 70 },
   { texto: '💀 Sellaste una maldición especial de grado 1', base: 300 },

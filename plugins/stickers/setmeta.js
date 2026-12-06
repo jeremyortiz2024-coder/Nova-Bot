@@ -16,8 +16,8 @@ export default {
           `*.setmeta Autor*\n` +
           `*.setmeta Pack | Autor*\n\n` +
           `Ejemplo:\n` +
-          `*.setmeta DuarteXV•404*\n` +
-          `*.setmeta Yuta MD | DuarteXV*`
+          `*.setmeta Laboratorio de Ideas•404*\n` +
+          `*.setmeta Nova MD | Laboratorio de Ideas*`
       })
     }
 

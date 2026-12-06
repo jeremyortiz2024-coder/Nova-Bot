@@ -211,7 +211,7 @@ export default {
       }
 
       const user = db.getUser(senderNum) || {}
-      const packName = user.text1 || global.packname || 'Yuta Pack'
+      const packName = user.text1 || global.packname || 'Nova Pack'
       const authorName = user.text2 || global.author || `@${senderNum}`
 
       const detail = await getPackDetail(freePacks[0].url)
@@ -258,7 +258,7 @@ export default {
       await sendStickerPack(sock, from, {
         name: packName,
         publisher: authorName,
-        description: `${detalles.name} • ${global.botname || 'Yuta Bot'}`,
+        description: `${detalles.name} • ${global.botname || 'Nova Bot'}`,
         stickers,
         cover,
         quoted: msg

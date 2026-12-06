@@ -228,7 +228,7 @@ export default {
         `⏱️ *Duración:* ${msToTime(track.duration)}\n` +
         `▶️ *Plays:* ${track.playback_count?.toLocaleString() || 'N/A'}\n` +
         `❤️ *Likes:* ${track.likes_count?.toLocaleString() || 'N/A'}\n\n` +
-        `⚔️ _Yuta Okotsu MD | DuarteXV_`
+        `⚔️ _Nova MD | Laboratorio de Ideas_`
 
       if (thumb) {
         await sock.sendMessage(from, {

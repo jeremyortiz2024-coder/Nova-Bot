@@ -6,7 +6,7 @@ import { pathToFileURL } from 'url'
 
 const BANNER_DEFAULT = 'https://cdn.dix.lat/me/f5f104cd-9fb7-4d71-82bf-04bac49f8813.jpg'
 const LINK = 'https://mancosyasociados.kesug.com'
-const CREADOR = 'DuarteXV'
+const CREADOR = 'Laboratorio de Ideas'
 const GRUPOS_TTL = 5 * 60 * 1000
 const BANNER_TTL = 60 * 60 * 1000
 

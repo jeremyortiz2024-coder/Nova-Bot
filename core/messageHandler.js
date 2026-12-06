@@ -1,4 +1,6 @@
 
+import { buscarAutoRespuesta } from "../plugins/utils/autoresponder.js";
+import { buscarAutoRespuestaCristina } from "../plugins/ai/cristina.js";
 import config from "../config.js";
 import { log } from "./logger.js";
 import { getPlugins } from "./pluginLoader.js";
@@ -140,7 +142,7 @@ export async function handleMessage(sock, rawMsg, botLabel = "MAIN", mainBotNum 
     if (fromMe && !isCmd) return;
 
     const afterPrefix = isCmd ? body.slice(usedPrefix.length).trimStart() : "";
-    const cmdName = isCmd ? afterPrefix.split(/\s+/)[0].toLowerCase() : "";
+    const cmdName = isCmd ? afterPrefix.split(/\s+/)[0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "";
     const args = isCmd ? afterPrefix.slice(cmdName.length).trim().split(/\s+/).filter(Boolean) : [];
     const text = args.join(" ");
 
@@ -260,7 +262,67 @@ export async function handleMessage(sock, rawMsg, botLabel = "MAIN", mainBotNum 
 
     log.message({ from, sender, isGroup, groupName, body, isCmd, cmdName, botLabel, msgTypeLabel });
 
-    if (!isCmd) return;
+      if (!isCmd) {
+        if (body && body.trim()) {
+          const textoLimpio = body.trim();
+          const ctxInfo =
+            msg?.message?.extendedTextMessage?.contextInfo ||
+            msg?.message?.imageMessage?.contextInfo ||
+            msg?.message?.videoMessage?.contextInfo ||
+            msg?.message?.documentMessage?.contextInfo ||
+            msg?.message?.audioMessage?.contextInfo ||
+            {};
+
+          const mencionados = Array.isArray(ctxInfo?.mentionedJid) ? ctxInfo.mentionedJid : [];
+          const botNums = new Set(
+            [botNum, mainBotNum, "584147054112", "584162725862"]
+              .map((v) => String(v || "").replace(/\D/g, ""))
+              .filter(Boolean)
+          );
+          const botJids = new Set(
+            [botJid, sock?.user?.id, sock?.user?.lid]
+              .map((j) => cleanJid(j || ""))
+              .filter(Boolean)
+          );
+
+          const fueMencionado = mencionados.some((m) => {
+            const mClean = cleanJid(m || "");
+            const mNum = mClean.split("@")[0].replace(/\D/g, "");
+            return botJids.has(mClean) || (mNum && botNums.has(mNum));
+          });
+
+          const quotedParticipantClean = cleanJid(ctxInfo?.participant || "");
+          const quotedNum = quotedParticipantClean.split("@")[0].replace(/\D/g, "");
+          const respondioAlBot =
+            Boolean(ctxInfo?.stanzaId) &&
+            (botJids.has(quotedParticipantClean) || (quotedNum && botNums.has(quotedNum)));
+
+          const llamaPorNombre = /(?:^|[\s@.,!?¿¡:;])(?:nova|cristina)(?:$|[\s@.,!?¿¡:;])/i.test(textoLimpio);
+          const mencionaArroba = /(?:^|\s)@(?:nova|bot)\b/i.test(textoLimpio);
+
+          const vaDirigidoAlBot =
+            !isGroup || fueMencionado || respondioAlBot || llamaPorNombre || mencionaArroba;
+
+          if (vaDirigidoAlBot) {
+            try {
+
+const cristinaResp = await buscarAutoRespuestaCristina(textoLimpio, { sock, msg, isCmd, from, sender, isGroup, respondioAlBot, fueMencionado });
+              if (cristinaResp) {
+                await sock.sendMessage(from, { text: cristinaResp }, { quoted: msg });
+                return;
+              }
+              const autoResp = !fromMe ? await buscarAutoRespuesta(textoLimpio, { msg, isCmd, from, sender, isGroup }) : null;
+              if (autoResp) {
+                await sock.sendMessage(from, { text: autoResp }, { quoted: msg });
+                return;
+              }
+            } catch (err) {
+              log.error(`[${botLabel}] autoresponder: ${err.message}`);
+            }
+          }
+        }
+        return;
+      }
 
     if (!plugin) {
       if (!claimOnce(`deny:${msg.key.id}`)) return;

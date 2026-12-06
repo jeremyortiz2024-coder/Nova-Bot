@@ -9,15 +9,15 @@ const yuta = gradient(["#7B2FBE", "#E040FB", "#00E5FF"]);
 const separator = chalk.hex("#7B2FBE")("─".repeat(55));
 
 export async function printBanner() {
-  const art = await figletAsync("YUTA", { font: "ANSI Shadow" });
+  const art = await figletAsync("NOVA", { font: "ANSI Shadow" });
   console.clear();
   console.log("\n" + yuta(art));
-  console.log(chalk.hex("#E040FB").bold("        ⚡  Yuta Okkotsu Bot  ⚡"));
-  console.log(chalk.hex("#00E5FF")("        ✦  Jujutsu Kaisen Edition  ✦"));
+  console.log(chalk.hex("#E040FB").bold("        ⚡  Nova  ⚡"));
+  console.log(chalk.hex("#00E5FF")("        ✦  Nova Bot  ✦"));
   console.log(separator);
   console.log(
     chalk.white("        Powered by ") +
-    chalk.hex("#E040FB").bold("DuarteXV")
+    chalk.hex("#E040FB").bold("Laboratorio de Ideas")
   );
   console.log(separator + "\n");
 }

@@ -70,7 +70,7 @@ export default {
 
       const carousel = new Carousel(sock)
         .setBody("⚔️ Elegí el personaje que querés comprar 👉")
-        .setFooter("Yuta Bot RPG")
+        .setFooter("Nova RPG")
         .addCard(cards);
 
       await carousel.send(from, { quoted: msg });

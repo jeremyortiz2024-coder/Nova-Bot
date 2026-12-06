@@ -74,7 +74,7 @@ export const sendMetaMsg = async (sock, jid, items, quoted, disclaimer) => {
       deviceListMetadataVersion: 2,
       botMetadata: {
         pluginMetadata: {},
-        messageDisclaimerText: disclaimer || `Enviado por ${global.botname || 'Yuta Bot'}`
+        messageDisclaimerText: disclaimer || `Enviado por ${global.botname || 'Nova Bot'}`
       }
     },
     botForwardedMessage: {
@@ -107,7 +107,7 @@ export default {
   async run({ sock, from, msg, text, usedPrefix, command, reply }) {
     if (!text) {
       return await reply({
-        text: `> *🦖 Falta el contenido.*\n\n🍀 *Uso:* ${usedPrefix || '.'}${command} texto | imagen | boton | url | disclaimer\n\n☔ *Ejemplo:*\n${usedPrefix || '.'}${command} Hola desde Yuta | https://github.com/naut21.png | Visitar | https://api.lempi.lat | Powered by Yuta\n\n_El disclaimer es el texto chiquito de abajo. Podés omitir partes dejando el espacio vacío entre las barras._`
+        text: `> *🦖 Falta el contenido.*\n\n🍀 *Uso:* ${usedPrefix || '.'}${command} texto | imagen | boton | url | disclaimer\n\n☔ *Ejemplo:*\n${usedPrefix || '.'}${command} Hola desde Nova | https://github.com/naut21.png | Visitar | https://api.lempi.lat | Powered by Nova\n\n_El disclaimer es el texto chiquito de abajo. Podés omitir partes dejando el espacio vacío entre las barras._`
       })
     }
 
