@@ -3,9 +3,11 @@ import makeWASocket, {
   makeCacheableSignalKeyStore,
   initAuthCreds,
   BufferJSON,
-  proto,
 } from "@whiskeysockets/baileys";
 import pino from "pino";
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const { proto } = require("@whiskeysockets/baileys");
 import { mkdir } from "fs/promises";
 import path from "path";
 import readline from "readline";

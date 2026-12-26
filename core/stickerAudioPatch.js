@@ -1,5 +1,6 @@
-import { proto } from '@whiskeysockets/baileys'
-
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+const { proto } = require("@whiskeysockets/baileys");
 export const pendingAudio = new Map()
 export const PATCHED = Symbol.for('yuta.soundSticker.message134.patched')
 
