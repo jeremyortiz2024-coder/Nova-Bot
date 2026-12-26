@@ -1,9 +1,14 @@
-import makeWASocket, {
+import * as __baileysMod from "@whiskeysockets/baileys";
+const makeWASocket =
+  __baileysMod.makeWASocket ||
+  __baileysMod.default?.makeWASocket ||
+  __baileysMod.default;
+const {
   DisconnectReason,
   makeCacheableSignalKeyStore,
   initAuthCreds,
   BufferJSON,
-} from "@whiskeysockets/baileys";
+} = __baileysMod;
 import pino from "pino";
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
