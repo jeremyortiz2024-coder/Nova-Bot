@@ -214,7 +214,20 @@ export async function createConnection({
   }
 
   try {
+    let latestVersion;
+    try {
+      const fetchVer = __baileysMod.fetchLatestBaileysVersion || __baileysMod.default?.fetchLatestBaileysVersion;
+      if (typeof fetchVer === "function") {
+        const res = await Promise.race([
+          fetchVer(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("version timeout")), 4000)),
+        ]);
+        if (res?.version) latestVersion = res.version;
+      }
+    } catch (_) {}
+
     sock = makeWASocket({
+      ...(latestVersion ? { version: latestVersion } : {}),
       // Sin "version": usa la que trae el fork (se actualiza sola en el repo)
       auth: {
         creds: state.creds,
