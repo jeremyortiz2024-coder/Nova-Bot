@@ -132,27 +132,45 @@ export async function createConnection({
   let phone = phoneNumber;
 
   if (!isSubbot && !state.creds.registered && _attempt === 0) {
-    const choice = await question(
-      "\n ╔══════════════════════════════════╗\n" +
-      " ║ [1] Código de emparejamiento ║\n" +
-      " ║ [2] Código QR ║\n" +
-      " ╚══════════════════════════════════╝\n" +
-      " Elige (1 o 2): "
-    );
+    const envMode = (process.env.AUTH_MODE || process.env.PAIRING_MODE || "").trim().toLowerCase();
+    const envPhone = (process.env.BOT_PHONE || process.env.PHONE_NUMBER || phoneNumber || "").trim();
+    const isNonInteractive = !process.stdin.isTTY || Boolean(process.env.RENDER);
+
+    let choice = "";
+    if (envMode === "1" || envMode === "code" || envMode === "pairing") {
+      choice = "1";
+    } else if (envMode === "2" || envMode === "qr") {
+      choice = "2";
+    } else if (isNonInteractive) {
+      choice = envPhone ? "1" : "2";
+    } else {
+      choice = await question(
+        "\n ╔══════════════════════════════════╗\n" +
+        " ║ [1] Código de emparejamiento ║\n" +
+        " ║ [2] Código QR ║\n" +
+        " ╚══════════════════════════════════╝\n" +
+        " Elige (1 o 2): "
+      );
+    }
 
     if (choice === "1") {
       useCode = true;
-      let rawPhone = await question(
-        " Digita el número de teléfono (ej: 521XXXXXXXXXX): "
-      );
-      rawPhone = rawPhone.replace(/\D/g, "");
-      if (!rawPhone.startsWith("+")) rawPhone = `+${rawPhone}`;
-      if (rawPhone.startsWith("+521")) {
-        rawPhone = rawPhone.replace("+521", "+52");
-      } else if (rawPhone.startsWith("+52") && rawPhone[4] === "1") {
-        rawPhone = rawPhone.replace("+52 1", "+52");
+      let rawPhone = envPhone;
+      if (!rawPhone && !isNonInteractive) {
+        rawPhone = await question(
+          " Digita el número de teléfono (ej: 521XXXXXXXXXX): "
+        );
       }
-      phone = rawPhone.replace(/\D/g, "");
+      rawPhone = (rawPhone || "").replace(/\D/g, "");
+      if (rawPhone) {
+        if (!rawPhone.startsWith("+")) rawPhone = `+${rawPhone}`;
+        if (rawPhone.startsWith("+521")) {
+          rawPhone = rawPhone.replace("+521", "+52");
+        } else if (rawPhone.startsWith("+52") && rawPhone[4] === "1") {
+          rawPhone = rawPhone.replace("+52 1", "+52");
+        }
+        phone = rawPhone.replace(/\D/g, "");
+      }
     }
   }
 
