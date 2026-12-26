@@ -4,3 +4,7 @@ auth_*/
 session*/
 *.log
 *.bak
+
+*.sqlite
+*.sqlite-journal
+*.db
