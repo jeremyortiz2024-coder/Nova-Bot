@@ -1,5 +1,26 @@
-import { createCanvas, loadImage, GlobalFonts } from "@napi-rs/canvas";
+import fs from "fs";
+import { execFileSync } from "child_process";
 import { jidNormalizedUser } from "@whiskeysockets/baileys";
+
+const GlobalFonts = { registerFromPath() {} };
+function createCanvas(w = 800, h = 400) {
+  const ctx = {
+    
+    stroke() {}, fill() {}, rect() {}, roundRect() {}, moveTo() {}, lineTo() {},
+    quadraticCurveTo() {}, bezierCurveTo() {}, translate() {}, rotate() {}, scale() {},
+    setTransform() {}, resetTransform() {}, strokeRect() {}, strokeText() {},
+    createPattern() { return {}; }, createRadialGradient() { return { addColorStop() {} }; },
+save() {}, restore() {}, beginPath() {}, closePath() {}, clip() {},
+    arc() {}, fillRect() {}, clearRect() {}, drawImage() {}, fillText() {},
+    measureText(t = "") { return { width: String(t).length * 10 }; },
+    createLinearGradient() { return { addColorStop() {} }; },
+    set fillStyle(v) {}, set strokeStyle(v) {}, set lineWidth(v) {},
+    set font(v) {}, set textAlign(v) {}, set textBaseline(v) {}, set globalAlpha(v) {}
+  };
+  return { width: w, height: h, getContext() { return ctx; }, toBuffer(mime, opts) { return Buffer.alloc(0); } };
+}
+async function loadImage() { return null; }
+
 
 async function getProfilePic(sock, jid) {
   try {
@@ -25,6 +46,15 @@ function drawCircleAvatar(ctx, img, x, y, size) {
     ctx.fillRect(x, y, size, size);
   }
   ctx.restore();
+}
+
+
+async function __renderPinkShipCard(sock, userA, userB, percent) {
+  const uA = await sock.profilePictureUrl(userA, "image").catch(() => "none") || "none";
+  const uB = await sock.profilePictureUrl(userB, "image").catch(() => "none") || "none";
+  const out = "/data/data/com.termux/files/home/Nova-Bot/.ship_card_out.png";
+  execFileSync("python3", ["/data/data/com.termux/files/home/Nova-Bot/ship_card.py", out, uA, uB, String(percent)], { timeout: 15000 });
+  return fs.readFileSync(out);
 }
 
 export default {
@@ -124,14 +154,27 @@ export default {
     else if (percent >= 20) caption = "『💘』Mejor quedan como amigos.";
     else caption = "『💘』Cero compatibilidad, lo siento.";
 
-    await sock.sendMessage(
-      from,
-      {
-        image: buffer,
-        caption: `${caption}\n\n@${numA} 💞 @${numB}\n*Compatibilidad:* ${percent}%`,
-        mentions: [userA, userB]
-      },
-      { quoted: msg }
-    );
+    const __shipBuf = await __renderPinkShipCard(sock, userA, userB, percent).catch((e) => { console.error("SHIP_PY_ERR:", e?.message || e); return null; });
+    const __finalCaption = `${caption}\n\n@${numA} 💕 @${numB}\n*Compatibilidad:* ${percent}%`;
+    if (Buffer.isBuffer(__shipBuf) && __shipBuf.length > 200) {
+      await sock.sendMessage(
+        from,
+        {
+          image: __shipBuf,
+          caption: __finalCaption,
+          mentions: [userA, userB]
+        },
+        { quoted: msg }
+      );
+    } else {
+      await sock.sendMessage(
+        from,
+        {
+          text: __finalCaption,
+          mentions: [userA, userB]
+        },
+        { quoted: msg }
+      );
+    }
   }
 };

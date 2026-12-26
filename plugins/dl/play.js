@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { prepareWAMessageMedia } from '@whiskeysockets/baileys'
 
 const FRAME_ORIGIN = 'https://frame.y2meta-uk.com'
 const API_BASE = 'https://cnv.cx/v2'
@@ -244,23 +243,26 @@ async function buscarCandidatos(query, idDirecto) {
   return results
 }
 
-async function buildLinkPreview(sock, imagen, title, description, url) {
-  try {
-    const { imageMessage } = await prepareWAMessageMedia(
-      { image: { url: imagen } },
-      { upload: sock.waUploadToServer, mediaTypeOverride: 'thumbnail-link' }
-    )
-    return {
-      'canonical-url': url,
-      'matched-text': url,
-      title,
-      description,
-      jpegThumbnail: imageMessage?.jpegThumbnail ? Buffer.from(imageMessage.jpegThumbnail) : undefined,
-      highQualityThumbnail: imageMessage || undefined
-    }
-  } catch {
-    return undefined
+async function obtenerMiniaturaBuffer(videoId, thumbUrl) {
+  const urls = [
+    thumbUrl,
+    `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`
+  ].filter(Boolean)
+
+  for (const u of urls) {
+    try {
+      const res = await axios.get(u, {
+        responseType: 'arraybuffer',
+        timeout: 15000,
+        headers: { 'User-Agent': UA }
+      })
+      if (res.data && res.data.byteLength > 0) {
+        return Buffer.from(res.data)
+      }
+    } catch {}
   }
+  return null
 }
 
 const cleanFileName = name =>
@@ -283,6 +285,7 @@ export default {
 
       const idDirecto = query.match(ID_RE)?.[1]
       const candidatos = await buscarCandidatos(query, idDirecto)
+
       if (!candidatos.length) {
         await react('❌')
         return reply({ text: '⛧ no encontré resultados' })
@@ -320,8 +323,20 @@ export default {
         `⛧ duración › ${duration}\n` +
         `⛧ link › ${url}`
 
-      const linkPreview = await buildLinkPreview(sock, thumbnail, title, elegido.canal || 'YouTube', url)
-      await sock.sendMessage(from, { text: captionText, linkPreview }, { quoted: msg })
+      const thumbBuffer = await obtenerMiniaturaBuffer(elegido.id, thumbnail)
+      if (thumbBuffer) {
+        await sock.sendMessage(
+          from,
+          { image: thumbBuffer, caption: captionText },
+          { quoted: msg }
+        )
+      } else {
+        await sock.sendMessage(
+          from,
+          { text: captionText },
+          { quoted: msg }
+        )
+      }
 
       const fileName = `${cleanFileName(title !== 'Sin título' ? title : (resDl.filename || elegido.id).replace(/\.mp3$/i, ''))}.mp3`
       const buffer = await descargarBuffer(resDl.url)

@@ -1,0 +1,20 @@
+{
+  "users": {
+    "278250110587011@lid": {
+      "level": 1,
+      "maxUnlocked": 1,
+      "wins": 0,
+      "losses": 0,
+      "draws": 0
+    }
+  },
+  "games": {
+    "120363431727458278@g.us::278250110587011@lid": {
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "level": 1,
+      "lastMove": null,
+      "statusText": "YOUR TURN",
+      "finished": false
+    }
+  }
+}

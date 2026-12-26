@@ -1,3 +1,4 @@
+import "./config.js";
 import { printBanner } from "./core/logger.js";
 import { createConnection } from "./core/connection.js";
 import { loadPlugins, watchPlugins } from "./core/pluginLoader.js";

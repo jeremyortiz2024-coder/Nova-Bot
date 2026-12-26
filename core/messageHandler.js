@@ -77,9 +77,29 @@ async function matchesConfiguredNumber(numberList, senderNum, rawLid, sock) {
   return false;
 }
 
+
+const rawMessageCache = new Map();
+const MAX_RAW_CACHE = 300;
+
+export function cacheRawMessage(m) {
+  const id = m?.key?.id;
+  if (!id || !m?.message) return;
+  if (rawMessageCache.has(id)) rawMessageCache.delete(id);
+  rawMessageCache.set(id, m);
+  if (rawMessageCache.size > MAX_RAW_CACHE) {
+    const oldest = rawMessageCache.keys().next().value;
+    rawMessageCache.delete(oldest);
+  }
+}
+
+export function getCachedRawMessage(id) {
+  return id ? rawMessageCache.get(id) || null : null;
+}
+
 export async function handleMessage(sock, rawMsg, botLabel = "MAIN", mainBotNum = null, activeBotsLive = []) {
   try {
     const msg = rawMsg;
+    cacheRawMessage(msg);
     const from = msg.key?.remoteJid;
     if (!from) return;
     if (from === "status@broadcast") return;

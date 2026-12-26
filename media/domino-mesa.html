@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Nova-Bot — Dominó (2 y 4 jugadores)</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:16px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  button{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:600;cursor:pointer}
+  button.sec{background:#334155}
+  .mesa{background:#14532d;border:2px solid #22c55e;border-radius:12px;padding:16px;min-height:110px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .ficha{background:#fefce8;color:#0f172a;border-radius:8px;padding:8px 10px;font-weight:700;border:2px solid #ca8a04;cursor:pointer}
+  .mano{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .estado{margin:10px 0;color:#cbd5e1}
+</style>
+</head>
+<body>
+  <h2>🁣 Dominó Nova-Bot</h2>
+  <div class="bar">
+    <label>Modo:
+      <select id="modo">
+        <option value="2">2 jugadores (1 vs Bot)</option>
+        <option value="4">4 jugadores (Mesa con 3 Bots)</option>
+      </select>
+    </label>
+    <button onclick="nuevaPartida()">Nueva mesa</button>
+    <button class="sec" onclick="pasarTurno()">Pasar / Robar</button>
+  </div>
+  <div class="estado" id="estado">Pulsa "Nueva mesa" para empezar.</div>
+  <div class="mesa" id="mesa"></div>
+  <h3>Tu mano</h3>
+  <div class="mano" id="mano"></div>
+<script>
+let pozo=[], mesa=[], jugadores=[], turno=0, modo=2;
+function barajar(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function nuevaPartida(){
+  modo=Number(document.getElementById('modo').value);
+  const fichas=[];
+  for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)fichas.push([i,j]);
+  pozo=barajar(fichas);
+  jugadores=Array.from({length:modo},()=>pozo.splice(0,7));
+  const inicial=pozo.pop();
+  mesa=[inicial];
+  turno=1%modo;
+  render('Mesa iniciada con ['+inicial[0]+'|'+inicial[1]+'].');
+  if(turno!==0)setTimeout(jugarBots,500);
+}
+function extremos(){return [mesa[0][0],mesa[mesa.length-1][1]];}
+function puedePegar(f,[izq,der]){return f[0]===izq||f[1]===izq||f[0]===der||f[1]===der;}
+function colocar(idxJugador,idxFicha){
+  const mano=jugadores[idxJugador];
+  const f=mano[idxFicha];
+  const [izq,der]=extremos();
+  let fichaColocada=null;
+  if(f[1]===izq){fichaColocada=[f[0],f[1]];mesa.unshift(fichaColocada);}
+  else if(f[0]===izq){fichaColocada=[f[1],f[0]];mesa.unshift(fichaColocada);}
+  else if(f[0]===der){fichaColocada=[f[0],f[1]];mesa.push(fichaColocada);}
+  else if(f[1]===der){fichaColocada=[f[1],f[0]];mesa.push(fichaColocada);}
+  if(!fichaColocada)return false;
+  mano.splice(idxFicha,1);
+  if(mano.length===0){render('Ganó el jugador '+(idxJugador===0?'Tú':'Bot '+idxJugador)+'!');return true;}
+  return true;
+}
+function jugarJugador(idxFicha){
+  if(turno!==0)return;
+  if(!colocar(0,idxFicha)){render('Esa ficha no pega en los extremos.');return;}
+  if(jugadores[0].length===0)return;
+  turno=(turno+1)%modo;
+  render('Tiraste. Turno de los bots...');
+  setTimeout(jugarBots,500);
+}
+function jugarBots(){
+  while(turno!==0){
+    const mano=jugadores[turno];
+    const ext=extremos();
+    const idx=mano.findIndex(f=>puedePegar(f,ext));
+    if(idx!==-1){
+      colocar(turno,idx);
+      if(mano.length===0)return;
+    }else if(pozo.length>0){
+      mano.push(pozo.pop());
+    }
+    turno=(turno+1)%modo;
+  }
+  render('Tu turno.');
+}
+function pasarTurno(){
+  if(turno!==0)return;
+  const ext=extremos();
+  if(jugadores[0].some(f=>puedePegar(f,ext))){render('Tienes ficha válida para tirar.');return;}
+  if(pozo.length>0){jugadores[0].push(pozo.pop());render('Robaste del pozo.');}
+  turno=(turno+1)%modo;
+  render('Pasaste.');
+  setTimeout(jugarBots,500);
+}
+function render(msg){
+  document.getElementById('estado').textContent=msg+(mesa.length?' · Extremos: '+extremos().join(' — '):'');
+  const mEl=document.getElementById('mesa');mEl.innerHTML='';
+  mesa.forEach(f=>{const d=document.createElement('div');d.className='ficha';d.textContent='['+f[0]+'|'+f[1]+']';mEl.appendChild(d);});
+  const hEl=document.getElementById('mano');hEl.innerHTML='';
+  (jugadores[0]||[]).forEach((f,i)=>{
+    const b=document.createElement('button');b.className='ficha';b.textContent='['+f[0]+'|'+f[1]+']';
+    b.onclick=()=>jugarJugador(i);hEl.appendChild(b);
+  });
+}
+nuevaPartida();
+</script>
+</body>
+</html>

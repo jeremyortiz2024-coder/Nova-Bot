@@ -101,12 +101,12 @@ async function convertirWebp(buffer, esVideo = false) {
 
       const dur = parseFloat(stdout.trim())
 
-      if (dur > 15) {
-        throw new Error(`El video dura *${dur.toFixed(1)}s*, máximo *15 segundos*`)
+      if (dur > 12) {
+        throw new Error(`El video dura *${dur.toFixed(1)}s*, máximo *12 segundos*`)
       }
 
       await execAsync(
-        `ffmpeg -i "${inputP}" -t 15 -vf "fps=15,scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000" -c:v libwebp -lossless 0 -q:v 70 -loop 0 -an -vsync 0 "${outP}" -y`
+        `ffmpeg -i "${inputP}" -t 12 -vf "fps=12,scale=384:384:force_original_aspect_ratio=decrease,format=rgba,pad=384:384:(ow-iw)/2:(oh-ih)/2:color=0x00000000" -c:v libwebp -lossless 0 -q:v 45 -loop 0 -an -fps_mode passthrough "${outP}" -y`
       )
     } else {
       await execAsync(
@@ -135,7 +135,7 @@ async function limpiarSticker(buffer) {
     } catch {
       try {
         await execAsync(
-          `ffmpeg -i "${inputP}" -vf "scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000" -c:v libwebp -lossless 0 -q:v 70 -loop 0 -an -vsync 0 "${outP}" -y`
+          `ffmpeg -i "${inputP}" -vf "scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000" -c:v libwebp -lossless 0 -q:v 70 -loop 0 -an -fps_mode passthrough "${outP}" -y`
         )
       } catch {
         fs.writeFileSync(outP, buffer)
@@ -195,7 +195,7 @@ export default {
       if (!targetMsg) {
         return await reply({
           text:
-            `❌ Envía o responde una imagen, video máx 15s o sticker.\n\n` +
+            `❌ Envía o responde una imagen, video máx 12s o sticker.\n\n` +
             `💡 *${usedPrefix}s* ➔ sticker normal\n` +
             `💡 *${usedPrefix}s MiMarca* ➔ marca temporal\n` +
             `💡 *${usedPrefix}setmeta MiMarca* ➔ marca fija`

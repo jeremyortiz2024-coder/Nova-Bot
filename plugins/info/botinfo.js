@@ -5,8 +5,7 @@ import path from 'path'
 import { pathToFileURL } from 'url'
 
 const BANNER_DEFAULT = 'https://cdn.dix.lat/me/f5f104cd-9fb7-4d71-82bf-04bac49f8813.jpg'
-const LINK = 'https://mancosyasociados.kesug.com'
-const CREADOR = 'Laboratorio de Ideas'
+const CREADOR = '584162725862 / 584147054112'
 const GRUPOS_TTL = 5 * 60 * 1000
 const BANNER_TTL = 60 * 60 * 1000
 
@@ -124,7 +123,6 @@ export default {
         `❂ plataforma › ${platform()}\n` +
         `⟡ ram › ${formatBytes(usedRam)} / ${formatBytes(totalRam)} (${ramPercentage}%)\n\n` +
         `✪ creador › ${CREADOR}\n` +
-        `❄ url › ${LINK}`
 
       // Banner del bot; si el editado no carga, usa el de respaldo
       let img
@@ -153,10 +151,7 @@ export default {
           thumbnailWidth: img.width || 1920,
           inviteLinkGroupTypeV2: 0,
           contextInfo: {
-            mentionedJid: [sender],
-            isForwarded: true,
-            forwardingScore: 1,
-            forwardedNewsletterMessageInfo: CANAL
+            mentionedJid: [sender]
           }
         }
       }

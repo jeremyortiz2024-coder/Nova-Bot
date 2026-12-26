@@ -25,3 +25,12 @@ export default {
 
   logLevel: "info",
 };
+
+global.APIs = {
+  yuki: { url: "https://api.yuki-wabot.my.id", key: "Cristina-Bot" },
+  vreden: { url: "https://api.vreden.web.id", key: null },
+  ootaizumi: { url: "https://api.ootaizumi.web.id", key: null },
+  delirius: { url: "https://api.delirius.online", key: null },
+  zenzxz: { url: "https://api.zenzxz.my.id", key: null },
+  siputzx: { url: "https://app.siputzx.my.id", key: null }
+};

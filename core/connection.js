@@ -119,7 +119,7 @@ export async function createConnection({
       log.warn(`[${botLabel}] Limpiando base de datos de sockets antes de reconectar...`);
       await clearSocketFiles(sessionDir);
     }
-    const delay = Math.min(config.reconnectDelay * _attempt, 30000);
+    const delay = Math.min(config.reconnectDelay * _attempt, 60000);
     log.info(`[${botLabel}] Esperando ${delay / 1000}s para reconectar...`);
     await new Promise((r) => setTimeout(r, delay));
   }
@@ -213,7 +213,7 @@ export async function createConnection({
     });
   } catch (e) {
     log.error(`[${botLabel}] Error al crear socket: ${e.message}`);
-    if (_attempt < config.maxReconnectAttempts) {
+    if (true) {
       return createConnection({ sessionDir, botLabel, isSubbot, phoneNumber, _attempt: _attempt + 1 });
     }
     return;
@@ -292,8 +292,8 @@ export async function createConnection({
         log.error(`[${botLabel}] Sesión corrupta. Se limpiará al reconectar...`);
       }
 
-      if (_attempt < config.maxReconnectAttempts) {
-        log.info(`[${botLabel}] Reconectando (intento ${_attempt + 1}/${config.maxReconnectAttempts})...`);
+      if (true) {
+        log.info(`[${botLabel}] Reconectando (intento ${_attempt + 1}/∞)...`);
         createConnection({
           sessionDir,
           botLabel,
