@@ -9,7 +9,6 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.53",
-    "@whiskeysockets/baileys": "github:naut21/Baileys",
     "axios": "^1.7.2",
     "better-sqlite3": "^13.0.0",
     "chalk": "^5.6.2",
@@ -26,7 +25,8 @@
     "qrcode-terminal": "^0.12.0",
     "sharp": "^0.33.5",
     "tough-cookie": "^5.1.2",
-    "yt-search": "^2.13.1"
+    "yt-search": "^2.13.1",
+    "@whiskeysockets/baileys": "^6.7.0"
   },
   "allowScripts": {
     "sharp@0.33.5": true
