@@ -1,5 +1,7 @@
 import { randomUUID } from 'crypto'
-import { proto, generateWAMessageFromContent } from '@whiskeysockets/baileys'
+import pkg from '@whiskeysockets/baileys';
+const { proto, generateWAMessageFromContent } = pkg;
+
 
 const CTA_TYPES = ['OPEN_URL', 'COPY', 'CALL', 'QUICK_REPLY']
 
