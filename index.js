@@ -1,3 +1,9 @@
+// render-http-keepalive
+import http from "http";
+const __port = process.env.PORT || 10000;
+http.createServer((req, res) => { res.writeHead(200, { "Content-Type": "text/plain" }); res.end("OK"); })
+  .listen(__port, "0.0.0.0", () => console.log("HTTP listo en puerto", __port));
+
 import "./config.js";
 import { printBanner } from "./core/logger.js";
 import { createConnection } from "./core/connection.js";
