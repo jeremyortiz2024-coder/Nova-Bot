@@ -2,7 +2,9 @@
 import { downloadMediaMessage } from '@whiskeysockets/baileys'
 import axios from 'axios'
 import { FormData, Blob } from 'formdata-node'
-import { fileTypeFromBuffer } from 'file-type'
+import fileTypePkg from 'file-type';
+const { fileTypeFromBuffer } = fileTypePkg;
+
 
 const API_URL = 'https://cdn.dixhub.one'
 
