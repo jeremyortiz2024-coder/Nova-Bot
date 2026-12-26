@@ -6,8 +6,8 @@ import makeWASocket, {
   makeCacheableSignalKeyStore,
   initAuthCreds,
   BufferJSON,
-  proto,
 } from "@whiskeysockets/baileys";
+import { proto } from "@whiskeysockets/baileys/WAProto/index.js";
 import pino from "pino";
 import { mkdir } from "fs/promises";
 import { log } from "./logger.js";
