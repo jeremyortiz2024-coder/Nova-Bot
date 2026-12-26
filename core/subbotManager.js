@@ -7,7 +7,8 @@ import makeWASocket, {
   initAuthCreds,
   BufferJSON,
 } from "@whiskeysockets/baileys";
-import { proto } from "@whiskeysockets/baileys/WAProto/index.js";
+import pkg from "@whiskeysockets/baileys/WAProto/index.js";
+const proto = pkg.proto ?? pkg;
 import pino from "pino";
 import { mkdir } from "fs/promises";
 import { log } from "./logger.js";
